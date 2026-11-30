@@ -15,6 +15,7 @@
 | Railway 部署與最後驗證狀態 | [railway-deployment.md](railway-deployment.md)、[DEPLOY.md](../DEPLOY.md) | 線上健康與資料 freshness；紀錄是 dated snapshot |
 | AI 或開發代理要修改專案 | [AGENTS.md](../AGENTS.md) | `CLAUDE.md` 僅含 `@AGENTS.md` 相容匯入；共用規則只維護一份 |
 | 已選定的跨頁 UI 改善順序與完成狀態 | [UI_IMPROVEMENTS.md](UI_IMPROVEMENTS.md) | 2026-10-22 評估報告與當批驗證 |
+| 介面設計規格（2026-11 v3 改版：token、外框、元件、圖表、逐頁版面、驗收清單） | [DESIGN_SYSTEM.md](design/redesign-2026-11/DESIGN_SYSTEM.md)、[交接包說明](design/redesign-2026-11/README.md) | `web/css/app.css`、`web/js/common.js`；參考檔 `tokens.css`／`components.css`／`chart-theme.js` 已併入，不另外載入 |
 
 正式 `v1.0.0` tag 是 Stage K2 checkpoint；本工作樹後續的 L1/L1.1 與 Railway 部署不可倒寫成 v1.0.0 已包含的功能。更新現行文件時，依程式和實測結果同步修正；不要只複製 Stage 報告的舊敘述。
 
@@ -30,7 +31,7 @@
 - [第三批 C 與剩餘項目](history/ui-batch-c-remaining-2026-10-23.md)：草稿保護、研究摘要與來源、分組篩選、觀察名單、規劃導覽及帳號操作的完成與驗證。
 - [每日資料核對與更新介面](history/freshness-repair-ui-2026-10-30.md)：資料集缺漏、休市日證據、真實重試狀態、精簡提醒及正式修復／上線驗證。
 - [首頁觀察名單速覽](history/dashboard-watch-preview-2026-10-31.md)：桌面等高、分頁、決策階段／產業篩選及合成資料與正式部署驗證。
-- `final-design-direction.md`、`k1a-palette-comparison.md`：設計探索與比較；目前 UI 採 K2 完成的樣式，這些檔案不代表待實作規格。
+- `final-design-direction.md`、`k1a-palette-comparison.md`：設計探索與比較；目前 UI 採 2026-11 v3 改版（[設計規格](design/redesign-2026-11/DESIGN_SYSTEM.md)），這些檔案不代表待實作規格。
 
 歷史紀錄保留供查核研究決策及回歸原因，不作為「目前狀態」的獨立真相來源。`assets/k1a/` 是本機歷史截圖，因可能含財務畫面而不納入 GitHub；`output/` 與 `.playwright-cli/` 是本機產物，不屬於版控文件，歷史報告若指向它們可能無法在新 checkout 顯示。
 

@@ -217,7 +217,7 @@ async function drawKline() {
   const lastClose = last?.close, prevClose = rows.at(-2)?.close;
   const rangeStart = klineRange && rows.length > klineRange ? (1 - klineRange / rows.length) * 100 : 0;
   chartOnce("chart-kline").setOption(baseOption({
-    legend: { textStyle: { color: CHART_THEME.MUTED }, top: 0, left: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3 },
+    legend: { type: "scroll", pageTextStyle: { color: CHART_THEME.MUTED }, textStyle: { color: CHART_THEME.MUTED }, top: 0, left: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3 },
     axisPointer: { link: [{ xAxisIndex: "all" }] },
     grid: [{ left: 64, right: 64, top: 34, height: "58%" },  // 右側留給最新價標籤
            { left: 64, right: 64, top: "76%", height: "16%" }],

@@ -144,12 +144,13 @@
 }
 
 /* 不支援 backdrop-filter 的瀏覽器：退回不透明底，確保數字可讀 */
+/* 選擇器刻意寫成 :root:root:root，權重高於暗色主題的 :root[data-theme="dark"]，兩種主題都會退回。 */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root { --glass-bg: var(--surface); --bar-bg: var(--canvas); }
+  :root:root:root { --glass-bg: var(--surface); --bar-bg: var(--canvas); }
 }
 /* 使用者要求降低透明度時：同上 */
 @media (prefers-reduced-transparency: reduce) {
-  :root { --glass-bg: var(--surface); --bar-bg: var(--canvas); }
+  :root:root:root { --glass-bg: var(--surface); --bar-bg: var(--canvas); }
 }
 [data-admin][hidden] { display: none !important; }
 /* ── v3 基礎（DESIGN_SYSTEM §2、§4）。rem 仍以 16px 為基準，內文 14px。 ── */
@@ -1822,7 +1823,7 @@ main.stock-main { max-width: none; padding: 0; }
 .stock-tabs-row .tabs { scrollbar-width: none; }
 .stock-tabs-row .tabs::-webkit-scrollbar { display: none; }
 @media (max-width: 1300px) and (min-width: 1101px) { .stock-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .stock-kpis .kpi:nth-child(3n) { border-right: 0; } .stock-kpis .kpi:nth-child(-n+3) { border-bottom: 1px solid var(--line); } }
-@media (max-width: 760px) and (min-width: 601px) { .stock-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .stock-kpis .kpi:nth-child(3n) { border-right: 0; } .stock-kpis .kpi:nth-child(-n+3) { border-bottom: 1px solid var(--line); } }
+@media (max-width: 760px) { .stock-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .stock-kpis .kpi:nth-child(3n) { border-right: 0; } .stock-kpis .kpi:nth-child(-n+3) { border-bottom: 1px solid var(--line); } }
 
 /* ══ 篩選器（DESIGN_SYSTEM §6.3） ══ */
 .page-head-note { margin: 0; font-size: 13px; }
@@ -2052,3 +2053,131 @@ main.stock-main { max-width: none; padding: 0; }
 .portfolio-main .portfolio-notice.critical strong { color: var(--status-critical); }
 .portfolio-main .research-disclosure { border: 0; border-radius: 8px; background: var(--mine-tint); padding: 10px 14px; }
 .portfolio-main .research-disclosure strong { color: var(--mine); }
+/* ── 交易日誌 §6.12 ───────────────────────────────────────────── */
+.journal-workbench { grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 20px; }
+.journal-commit { top: 76px; gap: 16px; }
+.journal-progress { font-size: 12px; }
+.journal-plan > p.muted { font-size: 13px; margin: 10px 0 14px; }
+.journal-start-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.journal-start-row .journal-start-fields { flex: 1 1 420px; }
+.journal-start-row .journal-actions { margin: 0; }
+.journal-start-fields label, .journal-risk-fields label { font-size: 12px; color: var(--ink-2); }
+.journal-questions { margin-top: 18px; border-bottom: 1px solid var(--line); }
+.journal-question { padding: 0; border-top: 1px solid var(--line); }
+.journal-question > details > summary { list-style: none; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 14px; align-items: center; gap: 10px; padding: 14px 0; cursor: pointer; }
+.journal-question > details > summary::-webkit-details-marker { display: none; }
+.journal-question > details > summary::after { content: ""; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid var(--ink-2); justify-self: end; transition: transform .15s; }
+.journal-question > details[open] > summary::after { transform: rotate(180deg); }
+.journal-question > details > summary:hover h3 { color: var(--system); }
+.journal-q-no { font-size: 13px; color: var(--ink-2); }
+.journal-question h3 { margin: 0; font: 700 15px/1.4 var(--font-sans); }
+.journal-question-body { padding: 0 0 16px 34px; }
+.journal-question-body p { margin: 0 0 10px; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.journal-question-body label { font-size: 12px; color: var(--ink-2); font-weight: 400; }
+.journal-question textarea { margin-top: 4px; min-height: 88px; }
+.journal-assistant-note { margin: 14px 0 0; }
+.journal-evidence { border-top-color: var(--line); }
+.journal-risk-fields { gap: 4px 12px; margin-bottom: 12px; }
+.journal-position { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 12px 0; font-size: 12px; color: var(--ink-2); }
+.journal-position-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
+.journal-formula { font-size: 13px; color: var(--ink-2); }
+.journal-position-value { font: 700 22px/1.2 var(--font-mono); color: var(--ink); white-space: nowrap; }
+.journal-check { margin: 14px 0; font-size: 13px; }
+#btn-save-plan { width: 100%; }
+.journal-trade-entry > summary { font-weight: 700; }
+.journal-records { margin-top: 20px; }
+.journal-records-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 8px 20px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.journal-records-head .tabs { border-bottom: 0; margin-bottom: 0; }
+.journal-filter { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; }
+.journal-filter label { margin: 0; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.journal-filter select { min-width: 120px; }
+.journal-records .journal-review { margin: 0; border: 0; padding: 0; }
+.journal-records .journal-review > p { margin: 0 0 12px; }
+.journal-records [role="tabpanel"]:focus-visible { outline-offset: 4px; }
+.journal-records .journal-performance { margin: 0; border: 0; padding: 0; }
+.journal-saved-plan { border-top: 1px solid var(--line); background: var(--surface); }
+.journal-saved-plan:last-child { border-bottom: 1px solid var(--line); }
+.journal-saved-plan > summary { padding: 14px 4px; }
+.journal-saved-plan > summary:hover { background: var(--system-tint); }
+.journal-plan-meta, .journal-original-answers > div { border-top-color: var(--line); }
+.journal-plan-meta dd { font-family: var(--font-mono); }
+#plans-list > p.muted { padding: 32px 20px; border: 1px dashed var(--line-strong); border-radius: var(--r-lg); text-align: center; font-size: 13px; }
+@media (max-width: 1000px) { .journal-workbench { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .journal-question-body { padding-left: 0; }
+  .journal-records-head { align-items: stretch; }
+  .journal-records-head .tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .journal-records-head .tabs button { white-space: nowrap; }
+}
+/* ── 財務規劃 §6.13 ───────────────────────────────────────────── */
+.fin-flow { margin: 0; font-size: 13px; color: var(--ink-2); }
+.fin-main .fin-bar { padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-lg); margin-bottom: 12px; }
+.fin-bar > label { font-size: 12px; color: var(--ink-2); }
+.fin-save-hint { font-size: 12px; }
+.fin-main .fin-disclaimer { background: none; border: 0; border-radius: 0; padding: 0; margin: 0 0 16px; font-size: 12px; line-height: 1.6; color: var(--ink-2); }
+.fin-layout { grid-template-columns: minmax(320px, 380px) minmax(0, 1fr); gap: 20px; }
+.fin-input.card { padding: 0; gap: 0; top: 76px; max-height: calc(100vh - 96px); }
+.fin-step, .fin-step.active { display: block; border-bottom: 1px solid var(--line); }
+.fin-step > h2 { margin: 0; display: block; }
+.fin-step-toggle { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; padding: 14px 18px; cursor: pointer; font: 700 15px/1.4 var(--font-sans); color: var(--ink); }
+.fin-step-toggle:hover .t { color: var(--system); }
+.fin-step-toggle:focus-visible { outline: 2px solid var(--system); outline-offset: -2px; }
+.fin-step-toggle .n { font: 500 13px/1 var(--font-mono); color: var(--ink-2); }
+.fin-step-state { font: 400 12px/1 var(--font-sans); color: var(--ink-2); }
+.fin-step-state.filled { color: var(--ink); font-weight: 700; }
+.fin-step.active { box-shadow: inset 0 0 0 1px var(--mine); border-radius: var(--r-md); border-bottom-color: transparent; }
+.fin-step.active > h2 .fin-step-toggle { cursor: default; }
+.fin-step.active > h2 .t { color: var(--ink); }
+.fin-step-body { padding: 0 18px 16px; }
+.fin-step:not(.active) > .fin-step-body { display: none; }
+.fin-step-body > label:first-child { margin-top: 0; }
+.fin-input .step-results { padding: 10px 18px 0; font-size: 12px; color: var(--ink-2); }
+.fin-input .step-results:empty { display: none; }
+.fin-nav { padding: 12px 18px 16px; margin: 0; }
+.fin-result-col { display: grid; gap: 16px; align-content: start; min-width: 0; }
+.fin-result-toc { display: flex; flex-wrap: wrap; gap: 6px; }
+.fin-result-toc a { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font-size: 13px; text-decoration: none; }
+.fin-result-toc a .num { color: var(--ink-2); font-size: 12px; }
+.fin-result-toc a:hover { border-color: var(--system); color: var(--system); }
+.fin-result .fin-section { margin-bottom: 16px; scroll-margin-top: 80px; }
+.fin-result .fin-section > h2 { gap: 10px; border-bottom: 0; padding-bottom: 4px; }
+.fin-section > h2 .idx { font: 500 14px/1 var(--font-mono); color: var(--ink-2); }
+.fin-result .fin-sum { border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.fin-result .fin-sum .b { background: var(--surface); border-color: var(--line); border-radius: 0; }
+.fin-sum .b .v { font-family: var(--font-mono); font-weight: 600; }
+.fin-kv .v { font-family: var(--font-mono); }
+.fin-adjust { margin-top: 10px; padding: 0; min-height: 0; color: var(--system); background: none; border: 0; font-size: 12px; }
+.fin-adjust:hover { text-decoration: underline; background: none; }
+.fin-step fieldset { background: var(--surface-2); border-color: var(--line); }
+.fin-step fieldset legend { background: var(--surface); border-color: var(--line); border-radius: var(--r-sm); }
+@media (max-width: 1100px) { .fin-layout { grid-template-columns: 1fr; } .fin-input.card { position: static; max-height: none; } }
+/* ── 帳號與資料維護 §6.14 ─────────────────────────────────────── */
+.maintenance-section.card { gap: 16px 48px; padding: 20px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+.maintenance-section.card:last-child { border-bottom: 1px solid var(--line); }
+.maintenance-main .desk-asof.asof-chip { display: inline-flex; min-width: 0; text-align: left; font-size: 12px; color: var(--ink-2); }
+.maintenance-main .desk-asof.asof-chip strong { font-size: 13px; color: var(--ink); }
+.maintenance-denied.notice { padding: 12px 16px; }
+.maintenance-actions, .maintenance-steps, .maintenance-actions li, .maintenance-steps li { border-color: var(--line); }
+.maintenance-section-body > .scroll-x { background: var(--surface); border-color: var(--line); border-radius: var(--r-md); }
+.maintenance-progress { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md); font-family: var(--font-mono); font-size: 12px; }
+.account-section.card .account-section-head h2, .maintenance-section.card .maintenance-section-head h2 { font: 700 18px/1.4 var(--font-serif); }
+@media (max-width: 760px) { .maintenance-section.card { grid-template-columns: 1fr; padding: 16px; } }
+/* ── Phase 7 驗收修正 ─────────────────────────────────────────── */
+/* 橫捲容器建立定位脈絡：裡面的 .sr-only（absolute）才不會跑出捲動範圍、把整頁撐寬。 */
+.scroll-x, .contract-view, .portfolio-data-scroll, .watch-preview-region, .account-table-scroll, .tabs { position: relative; }
+/* 字級下限：說明與標籤至少 12px（規格只允許品牌副標、側欄觀察名單名稱與圖表座標用 11px）。 */
+.fin-etf .fields label, .fin-etf .meta, .fin-evidence-metrics dt, .fin-kv .v small, .kv .v small, .fin-sum .b .s, .statgrid .b .s,
+.eyebrow, .template-overline, .lab-table small, .builder-actions .muted, .result-meta dt, .coverage-grid span, .side-mark,
+.context-grid dt, .robustness-stats dt, .robustness-label span, .quality-item p, .surface-controls label, .aggregation-note strong,
+.sensitivity-row > div:first-child span, .sensitivity-row summary, .param-disclosure dt, .protocol-strip dt, .wf-summary-grid span,
+.wf-summary-grid small, .wf-fold-head > div:first-child > span, .wf-train > span, .wf-test > span, .wf-freeze strong,
+.wf-compare-title span, .wf-pair > span, .wf-pair small, .wf-secondary-metrics dt, .portfolio-check small, .portfolio-cash-breakdown dt,
+.badge, .pill, .fin-pill, .watch-quote-date, #watch-table .watch-quote-date, .research-metadata dt, .fin-source-range,
+.seg .num, .wf-years span, .wf-badge, .fin-step-state, .journal-progress, .severity-label { font-size: 12px; }
+/* 窄螢幕麵包屑維持單行：群組名稱隱藏，研究名稱過長時以省略號截斷（完整名稱仍在頁面 H1）。 */
+@media (max-width: 900px) {
+  .crumb { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+  .crumb > span:first-child, .crumb > span:first-child + .crumb-sep { display: none; }
+  .crumb-detail { overflow: hidden; }
+  .crumb-detail strong { overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+}

@@ -13,18 +13,18 @@
 </head>
 <body>
 <main class="journal-main">
-  <header class="desk-page-head"><div><h1>交易日誌</h1><p class="muted">先讓研究助手整理證據，再由你確認理由、價格與風險。</p></div><a href="#journal-review">回看已儲存計畫</a></header>
+  <header class="page-head"><div><h1>交易日誌</h1><p>先讓研究助手整理證據，再由你確認理由、價格與風險。</p></div><a href="#journal-review" id="link-review">回看已儲存計畫 ↓</a></header>
 
   <section class="journal-workbench" aria-label="研究計畫工作區">
     <section class="card journal-plan" id="journal-plan" aria-labelledby="plan-title">
-      <div class="journal-section-head"><h2 id="plan-title">整理一份研究計畫</h2><span id="draft-state" role="status" class="muted">尚未開始</span></div>
+      <div class="journal-section-head"><h2 id="plan-title">整理一份研究計畫</h2><span class="journal-progress muted"><span id="draft-state" role="status">尚未開始</span> · <span id="draft-progress" class="num">0／7 段已整理</span></span></div>
       <p class="muted">本機研究助手會整理現有行情、營收、財報與警訊。你可以直接檢視草稿，只修正需要補充的地方。</p>
-      <div class="journal-start-fields">
+      <div class="journal-start-row"><div class="journal-start-fields">
         <div><label for="pl-stock_id">股票代號</label><input id="pl-stock_id" placeholder="如 2330" inputmode="numeric" autocomplete="off"></div>
         <div><label for="assistant-focus">這次想研究什麼？</label><select id="assistant-focus"><option value="observe">先建立觀察</option><option value="growth">營收與獲利成長</option><option value="quality">獲利與現金流品質</option><option value="trend">價格趨勢與籌碼</option><option value="valuation">估值與安全邊際</option></select></div>
         <div><label for="pl-horizon">投資週期</label><select id="pl-horizon"><option value="long">長期（1–5 年）</option><option value="swing" selected>中期（1–12 個月）</option><option value="short">短期（數天至數週）</option></select></div>
       </div>
-      <div class="journal-actions"><button id="btn-draft" type="button">整理證據與計畫草稿</button><button id="btn-reset-plan" class="ghost" type="button">開始另一份計畫</button></div>
+      <div class="journal-actions"><button id="btn-draft" type="button">整理證據與計畫草稿</button><button id="btn-reset-plan" class="ghost" type="button">開始另一份計畫</button></div></div>
       <p id="assistant-status" class="journal-inline-status" role="status" aria-live="polite"></p>
       <section id="assistant-evidence" class="journal-evidence" aria-labelledby="evidence-title" hidden>
         <h3 id="evidence-title">本次採用的資料</h3><p id="evidence-asof" class="muted"></p><dl id="evidence-facts"></dl><div id="evidence-warnings"></div>
@@ -43,9 +43,12 @@
           <div><label for="pl-q8_max_loss">最多可虧金額（元）</label><input type="number" id="pl-q8_max_loss" min="0" placeholder="由你設定，如 10000"></div>
           <div><label for="pl-target_price">目標價（選填）</label><input type="number" id="pl-target_price" min="0" step="0.01"></div>
         </div>
-        <div id="pos-suggest" class="journal-position" role="status">填入進場價、停損價與最大虧損後，顯示參考部位。</div>
+        <div class="journal-position">
+          <div class="journal-position-row"><span class="journal-formula">參考部位＝可虧金額 ÷（進場 − 停損）</span><strong class="journal-position-value num" id="pos-shares" aria-hidden="true">— 股</strong></div>
+          <div id="pos-suggest" role="status">填入進場價、停損價與最大虧損後，顯示參考部位。</div>
+        </div>
         <label class="journal-check"><input type="checkbox" id="assistant-reviewed"><span>我已檢視草稿與風險設定；未確認的內容保留為待查證。</span></label>
-        <button id="btn-save-plan" type="button">儲存研究計畫</button>
+        <button id="btn-save-plan" class="mine" type="button">儲存研究計畫</button>
         <p id="plan-hint" class="journal-inline-status" role="status" aria-live="polite"></p>
         <p class="muted journal-small">可先記錄不完整的研究，再持續追蹤。儲存計畫不會記錄成交。</p>
       </section>
@@ -65,16 +68,27 @@
     </aside>
   </section>
 
-  <section id="journal-review" class="journal-review" aria-labelledby="review-title">
-    <div class="journal-section-head"><div><h2 id="review-title" tabindex="-1">回看原始計畫</h2><p class="muted">展開計畫，查看當時保存的理由、待查證事項與風險；結案後仍可回看。</p></div><div><label for="plan-status-filter">顯示計畫</label><select id="plan-status-filter"><option value="open">進行中</option><option value="closed">已結案</option><option value="cancelled">已取消</option><option value="all">全部</option></select></div></div>
-    <div id="plans-list" aria-live="polite">正在讀取計畫…</div>
+  <section class="card journal-records" aria-label="紀錄">
+    <div class="journal-records-head">
+      <div class="tabs" role="tablist" aria-label="紀錄內容" id="journal-tabs">
+        <button type="button" role="tab" id="jtab-plans" aria-controls="journal-review" aria-selected="true" tabindex="0">回看原始計畫</button>
+        <button type="button" role="tab" id="jtab-positions" aria-controls="journal-positions" aria-selected="false" tabindex="-1">目前持倉（未實現）</button>
+        <button type="button" role="tab" id="jtab-trades" aria-controls="journal-trades" aria-selected="false" tabindex="-1">成交紀錄</button>
+        <button type="button" role="tab" id="jtab-performance" aria-controls="journal-perf-panel" aria-selected="false" tabindex="-1">已實現績效</button>
+      </div>
+      <div class="journal-filter" id="plan-filter-wrap"><label for="plan-status-filter">顯示</label><select id="plan-status-filter"><option value="open">進行中</option><option value="closed">已結案</option><option value="cancelled">已取消</option><option value="all">全部</option></select></div>
+    </div>
+    <section id="journal-review" class="journal-review" role="tabpanel" aria-labelledby="jtab-plans" tabindex="-1">
+      <h2 id="review-title" class="sr-only" tabindex="-1">回看原始計畫</h2>
+      <p class="muted journal-small">展開計畫，查看當時保存的理由、待查證事項與風險；結案後仍可回看。</p>
+      <div id="plans-list" aria-live="polite">正在讀取計畫…</div>
+    </section>
+    <section id="journal-positions" role="tabpanel" aria-labelledby="jtab-positions" tabindex="-1" hidden><h2 id="positions-title" class="sr-only">目前持倉（未實現）</h2><div id="positions-status"></div><div class="scroll-x"><table class="data" id="pos-table"><thead><tr><th scope="col" class="l">股票</th><th scope="col">股數</th><th scope="col">均價</th><th scope="col">市價</th><th scope="col">市值</th><th scope="col">損益</th><th scope="col">報酬率</th></tr></thead><tbody></tbody></table></div></section>
+    <section id="journal-trades" role="tabpanel" aria-labelledby="jtab-trades" tabindex="-1" hidden><h2 id="trades-title" class="sr-only">成交紀錄</h2><div id="trades-status"></div><div class="scroll-x"><table class="data" id="trades-table"><thead><tr><th scope="col" class="l">日期</th><th scope="col" class="l">股票</th><th scope="col">方向</th><th scope="col">股數</th><th scope="col">價格</th><th scope="col">手續費</th><th scope="col">證交稅</th></tr></thead><tbody></tbody></table></div></section>
+    <section id="journal-perf-panel" class="journal-performance" role="tabpanel" aria-labelledby="jtab-performance" tabindex="-1" hidden><h2 id="performance-title" class="sr-only">已實現績效</h2><div id="performance-status"></div><div class="empty" id="journal-perf-empty" hidden><p>尚無可計算的平倉樣本；記錄完整買賣後，這裡才會顯示已實現損益與交易統計。</p></div><div class="kpi-strip" id="journal-performance" hidden>
+      <div class="kpi"><span class="k">已實現損益</span><span class="v" id="pf-pnl">—</span></div><div class="kpi"><span class="k">勝率</span><span class="v" id="pf-win">—</span><span class="muted" id="pf-n">—</span></div><div class="kpi"><span class="k">平均賺／平均賠</span><span class="v" id="pf-avg">—</span></div><div class="kpi"><span class="k">盈虧比</span><span class="v" id="pf-factor">—</span></div>
+    </div></section>
   </section>
-
-  <section class="card mt" aria-labelledby="positions-title"><h2 id="positions-title">目前持倉（未實現）</h2><div id="positions-status"></div><div class="scroll-x"><table class="data" id="pos-table"><thead><tr><th scope="col" class="l">股票</th><th scope="col">股數</th><th scope="col">均價</th><th scope="col">市價</th><th scope="col">市值</th><th scope="col">損益</th><th scope="col">報酬率</th></tr></thead><tbody></tbody></table></div></section>
-  <section class="card mt" aria-labelledby="trades-title"><h2 id="trades-title">成交紀錄</h2><div id="trades-status"></div><div class="scroll-x"><table class="data" id="trades-table"><thead><tr><th scope="col" class="l">日期</th><th scope="col" class="l">股票</th><th scope="col">方向</th><th scope="col">股數</th><th scope="col">價格</th><th scope="col">手續費</th><th scope="col">證交稅</th></tr></thead><tbody></tbody></table></div></section>
-  <section class="journal-performance" aria-labelledby="performance-title"><h2 id="performance-title">已實現績效</h2><div id="performance-status"></div><div class="journal-empty" id="journal-perf-empty" hidden><p>尚無可計算的平倉樣本；記錄完整買賣後，這裡才會顯示已實現損益與交易統計。</p></div><div class="grid cols-4" id="journal-performance" hidden>
-    <div class="card"><div class="k">已實現損益</div><div class="v" id="pf-pnl">—</div></div><div class="card"><div class="k">勝率</div><div class="v" id="pf-win">—</div><div class="muted" id="pf-n">—</div></div><div class="card"><div class="k">平均賺／平均賠</div><div class="v" id="pf-avg">—</div></div><div class="card"><div class="k">盈虧比</div><div class="v" id="pf-factor">—</div></div>
-  </div></section>
 </main>
 <script src="js/common.js"></script>
 <script src="js/journal.js"></script>

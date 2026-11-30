@@ -12,10 +12,10 @@
 </head>
 <body data-account-page="account">
 <main class="account-main">
-  <header class="desk-page-head"><div><h1>帳號與存取</h1><p class="muted" id="account-description">管理自己的登入方式。</p></div></header>
+  <header class="page-head"><div><h1>帳號與存取</h1><p id="account-description">管理自己的登入方式。</p></div></header>
   <p id="account-message" class="account-message" role="status" aria-live="polite" tabindex="-1"></p>
 
-  <section class="account-section" aria-labelledby="profile-title">
+  <section class="card account-section" aria-labelledby="profile-title">
     <div class="account-section-head"><h2 id="profile-title">我的帳號</h2><p class="muted">顯示名稱與帳號由管理員建立；權限決定能否使用資料維護與成員管理。</p></div>
     <div class="account-section-body">
       <dl class="account-profile">
@@ -27,7 +27,7 @@
     </div>
   </section>
 
-  <section id="member-management" class="account-section" aria-labelledby="members-title" hidden>
+  <section id="member-management" class="card account-section" aria-labelledby="members-title" hidden>
     <div class="account-section-head">
       <h2 id="members-title">工作區成員</h2>
       <p class="muted">邀請連結有效 48 小時，重設連結有效 30 分鐘。請透過私人管道傳送。</p>
@@ -47,7 +47,7 @@
     </div>
   </section>
 
-  <section class="account-section account-password-section" aria-labelledby="password-title">
+  <section class="card account-section account-password-section" aria-labelledby="password-title">
     <div class="account-section-head"><h2 id="password-title">修改密碼</h2><p class="muted">儲存後會登出所有裝置，請使用新密碼重新登入。</p></div>
     <div class="account-section-body">
       <form id="change-password-form" class="account-password-form">

@@ -9,11 +9,12 @@
     ['q5_priced_in', '價格反映了多少成長'], ['q6_catalyst', '下一個追蹤事件'],
     ['q7_wrong_signal', '判斷失效的訊號'],
   ];
+  /* 七段為可展開列：標題列顯示編號、標題與狀態；展開後是草稿預覽與「補充或修正」。 */
   el('assistant-questions').innerHTML = questions.map(([key, label], i) => `
     <section class="journal-question" aria-labelledby="label-${key}">
-      <div class="journal-question-head"><h3 id="label-${key}">${i + 1}. ${label}</h3><span id="state-${key}" class="muted journal-small">尚未整理</span></div>
-      <p id="preview-${key}" class="muted">整理草稿後可直接檢視，也可以自行補充。</p>
-      <details><summary>補充或修正</summary><label class="sr-only" for="pl-${key}">${label}</label><textarea id="pl-${key}" rows="3"></textarea></details>
+      <details ${i === 0 ? 'open' : ''}><summary class="journal-question-head"><span class="journal-q-no num" aria-hidden="true">${i + 1}</span><h3 id="label-${key}"><span class="sr-only">${i + 1}. </span>${label}</h3><span id="state-${key}" class="muted journal-small">尚未整理</span></summary>
+      <div class="journal-question-body"><p id="preview-${key}" class="muted">整理草稿後可直接檢視，也可以自行補充。</p>
+      <label for="pl-${key}">補充或修正<span class="sr-only">：${label}</span></label><textarea id="pl-${key}" rows="3"></textarea></div></details>
     </section>`).join('');
   let draft = null, autoValues = {}, draftGeneration = 0, positionGeneration = 0;
   let plans = [], saving = false, position = null, baseline = '', savedPlanId = null;
@@ -30,6 +31,8 @@
     el(`preview-${key}`).className = text ? '' : 'muted';
     el(`state-${key}`).textContent = text.startsWith('待查證：') ? '待查證' : text ? '已記錄，待你確認' : '未記錄';
     el(`state-${key}`).className = (text.startsWith('待查證：') ? 'warn' : 'muted') + ' journal-small';
+    const done = questions.filter(([k]) => el(`pl-${k}`).value.trim()).length;
+    el('draft-progress').textContent = `${done}／${questions.length} 段已整理`;
   }
   document.querySelectorAll('[id^="pl-"]').forEach(field => {
     field.addEventListener('input', () => {
@@ -98,6 +101,7 @@
   async function calcPosition() {
     const generation = ++positionGeneration, p = values(); position = null;
     const output = el('pos-suggest');
+    el('pos-shares').textContent = '— 股';
     if (!(p.entry_price > 0 && p.stop_price > 0 && p.q8_max_loss > 0)) { output.textContent = '填入進場價、停損價與最大虧損後，顯示參考部位。'; return; }
     output.textContent = '正在計算參考部位…';
     try {
@@ -105,6 +109,7 @@
       if (generation !== positionGeneration) return;
       if (r.error) { output.textContent = r.error; return; }
       position = r;
+      el('pos-shares').textContent = `${fmt.int(r.max_shares)} 股`;
       output.textContent = `每股風險 ${fmt.num(r.risk_per_share)} 元；最多 ${fmt.int(r.max_shares)} 股（整張 ${fmt.int(r.suggest_lots)} 張），所需資金約 ${fmt.int(r.capital_needed)} 元。`;
     } catch (error) { if (generation === positionGeneration) output.textContent = `參考部位無法計算：${error.message}`; }
   }
@@ -124,7 +129,7 @@
       const r = await api('/api/journal/plans',{method:'POST',body:payload});
       baseline = savedFingerprint; savedPlanId = r.id; markDirty();
       el('plan-hint').textContent = `計畫 #${r.id} 已儲存。${r.missing.length ? `另有 ${r.missing.length} 項尚未記錄。` : '七項理由及風險金額已記錄；待查證不等於已驗證。'}可在下方展開回看原始內容。${dirty() ? '你之後的修改尚未儲存。' : ''}`;
-      el('plan-status-filter').value = 'open'; await loadPlans(r.id);
+      el('plan-status-filter').value = 'open'; selectRecordTab(el('jtab-plans')); await loadPlans(r.id);
     } catch(error) { el('plan-hint').textContent = `計畫未儲存：${error.message}。輸入仍保留，可重試。`; }
     finally { saving = false; button.disabled = false; button.textContent = '儲存研究計畫'; }
   });
@@ -162,6 +167,22 @@
     } catch(error){ showLoadError(el('plans-list'),'計畫',error,()=>loadPlans()); }
   }
   el('plan-status-filter').addEventListener('change',()=>showPlans());
+  /* 紀錄分頁：只切換顯示，四組資料仍在開頁時各自載入。 */
+  const recordTabs=[...document.querySelectorAll('#journal-tabs [role="tab"]')];
+  function selectRecordTab(tab,focus=false){
+    recordTabs.forEach(t=>{const on=t===tab;t.setAttribute('aria-selected',String(on));t.tabIndex=on?0:-1;el(t.getAttribute('aria-controls')).hidden=!on;});
+    el('plan-filter-wrap').hidden=tab.id!=='jtab-plans';
+    if(focus)tab.focus();
+  }
+  recordTabs.forEach((tab,i)=>{
+    tab.addEventListener('click',()=>selectRecordTab(tab));
+    tab.addEventListener('keydown',event=>{
+      const next={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:recordTabs.length-1}[event.key];
+      if(next===undefined)return; event.preventDefault();
+      selectRecordTab(recordTabs[(next+recordTabs.length)%recordTabs.length],true);
+    });
+  });
+  el('link-review').addEventListener('click',()=>selectRecordTab(el('jtab-plans')));
   function showLoadError(container,label,error,retry) {
     container.replaceChildren(); const message=document.createElement('p');message.setAttribute('role','alert');message.textContent=`${label}無法載入：${error.message}`;
     const button=document.createElement('button');button.type='button';button.className='ghost';button.textContent=`重新載入${label}`;button.onclick=retry;container.append(message,button);

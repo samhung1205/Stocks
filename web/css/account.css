@@ -1,21 +1,31 @@
-/* Login */
-.login-desk { max-width: 1120px; margin: 0 auto; min-height: 100svh; padding: 64px 32px; display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; gap: 80px; }
-.account-brand { color: var(--text); font-size: 19px; font-weight: 700; }
-.login-intro h1 { font-size: clamp(36px, 4vw, 54px); line-height: 1.28; letter-spacing: -.025em; margin: 40px 0 24px; }
-.login-intro > p { max-width: 42ch; }
-.account-boundaries { margin: 36px 0; border-top: 1px solid var(--border); }
-.account-boundaries div { padding: 16px 0; border-bottom: 1px solid var(--border); }
-.account-boundaries dt { font-weight: 600; margin-bottom: 4px; }.account-boundaries dd { margin: 0; color: var(--muted); }
-.account-footnote { color: var(--muted); font-size: 14px; }
-.login-form-section { background: var(--paper); padding: 36px; border: 1px solid var(--border); border-radius: var(--r-lg); }
-.login-form-section h2 { margin-top: 0; font-size: 25px; }.login-form-section input { width: 100%; }
-.login-form-section button[type=submit] { margin-top: 24px; width: 100%; min-height: 44px; }
-.login-form-section label { display: block; margin: 18px 0 6px; }
-#token-recovery { border-top: 2px solid var(--status-caution); margin-top: 24px; padding-top: 12px; }
+/* Login：不套側欄；置中卡片＋「卷」標誌＋襯線標題。 */
+body[data-account-page="login"] { background: var(--canvas); }
+.login-desk { min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 48px 16px; }
+.login-card { width: 100%; max-width: 420px; padding: 32px; }
+.account-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
+.account-brand:hover { text-decoration: none; }
+.login-intro h1 { font: 900 26px/1.3 var(--font-serif); letter-spacing: 0; margin: 28px 0 6px; }
+.login-intro > p { margin: 0; font-size: 13px; color: var(--ink-2); }
+.login-form-section { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.login-form-section h2 { margin: 0; font: 700 18px/1.4 var(--font-serif); }
+.login-form-section > p.muted { margin: 4px 0 0; font-size: 13px; }
+.login-form-section input { width: 100%; }
+.login-form-section button[type=submit] { margin-top: 20px; width: 100%; min-height: 40px; }
+.login-form-section label { display: block; margin: 16px 0 6px; font-size: 12px; color: var(--ink-2); }
+.login-form-section form > p.muted { margin: 12px 0 0; font-size: 12px; }
+#token-recovery { margin-top: 20px; padding: 12px 14px; border-radius: 8px; background: var(--mine-tint); }
+#token-recovery h3 { margin: 0 0 4px; font-size: 14px; color: var(--mine); }
+#token-recovery p { margin: 0 0 10px; font-size: 13px; }
+.login-about { width: 100%; max-width: 420px; }
+.account-boundaries { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+.account-boundaries dt { font-size: 12px; font-weight: 700; color: var(--ink); margin-bottom: 2px; }
+.account-boundaries dd { margin: 0; font-size: 12px; color: var(--ink-2); line-height: 1.6; }
+.account-footnote { margin: 12px 0 0; color: var(--ink-2); font-size: 12px; text-align: center; }
 
 /* Shared by login and account forms */
 .account-message { margin: 0; overflow-wrap: anywhere; }
-.account-message:not(:empty) { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.account-message:not(:empty) { padding: 10px 14px; margin-bottom: 16px; border-radius: 8px; background: var(--system-tint); }
+.account-message[data-error=true]:not(:empty) { background: color-mix(in srgb, var(--status-critical) 10%, var(--surface)); }
 .account-message[data-error=true] { color: var(--danger); font-weight: 600; }
 .password-control { display: flex; gap: 8px; align-items: stretch; }
 .password-control input { min-width: 0; flex: 1; }
@@ -24,16 +34,15 @@
 
 /* Account settings: every section shares one label column and one content column,
    so headings, fields, the table and footnotes start on the same vertical lines. */
-.account-main { max-width: 1040px; margin: 0 auto; padding: 32px; }
-.account-main .desk-page-head { margin-bottom: 0; }
-.account-section { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: 16px 56px; padding: 32px 0; border-bottom: 1px solid var(--rule); }
-.account-section:last-child { border-bottom: 0; }
+.account-main { max-width: 1040px; }
+.account-section { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: 16px 48px; margin-bottom: 16px; }
+.account-section[hidden] { display: none; }
 .account-section-head h2 { margin: 0 0 8px; font-size: 1.08rem; }
 .account-section-head p { margin: 0; font-size: .86rem; line-height: 1.6; }
 .account-section-head p + p { margin-top: 10px; }
 .account-section-body { min-width: 0; }
 .account-section-body h3 { margin: 0 0 14px; font-size: .95rem; }
-.account-section-body h3:not(:first-child) { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--rule); }
+.account-section-body h3:not(:first-child) { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
 
 .account-profile { display: grid; grid-template-columns: repeat(3, minmax(0, max-content)); gap: 0 48px; margin: 0; }
 .account-profile dt { color: var(--text-secondary); font-size: .8rem; margin-bottom: 4px; }
@@ -48,20 +57,20 @@
 .account-form-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
 .account-form-actions button, .account-password-form > button { min-height: 44px; justify-self: start; }
 
-.issued-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: end; padding: 16px; margin-top: 20px; background: var(--inset); border: 1px solid var(--rule); border-radius: var(--r-sm); }
+.issued-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: end; padding: 16px; margin-top: 20px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md); }
 .issued-link label { grid-column: 1 / -1; margin: 0; font-size: .86rem; font-weight: 600; }
 .issued-link input { width: 100%; font-variant-numeric: tabular-nums; }
 .issued-link button { min-height: 40px; }
 .issued-link p { grid-column: 1 / -1; margin: 0; font-size: .8rem; }
 
-.account-table-scroll { overflow-x: auto; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-sm); }
+.account-table-scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
 .account-members { min-width: 560px; }
 table.data.account-members th, table.data.account-members td { text-align: left; vertical-align: middle; }
 table.data.account-members th:last-child, table.data.account-members td:last-child { text-align: right; }
 .account-members td:first-child { min-width: 11em; }
 .member-name { display: block; font-weight: 600; color: var(--text-primary); }
 .member-username { display: block; margin-top: 2px; font-size: .8rem; color: var(--text-secondary); overflow-wrap: anywhere; }
-.member-state { display: inline-block; padding: 2px 8px; border: 1px solid var(--rule); border-radius: var(--r-sm); font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.member-state { display: inline-block; padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px; font-size: .78rem; font-weight: 600; white-space: nowrap; }
 .member-state[data-state="active"] { color: var(--status-info); }
 .member-state[data-state="pending"] { color: var(--status-caution); }
 .member-state[data-state="disabled"] { color: var(--status-neutral); }
@@ -69,9 +78,8 @@ table.data.account-members th:last-child, table.data.account-members td:last-chi
 .account-members-note { margin: 14px 0 0; font-size: .8rem; color: var(--text-secondary); max-width: 62ch; }
 
 @media (max-width: 760px) {
-  .login-desk { display: block; padding: 28px 20px; }.login-intro h1 { font-size: 36px; margin-top: 24px; }.account-boundaries { margin: 24px 0; }.login-form-section { margin-top: 28px; padding: 24px; }
-  .account-main { padding: 24px 16px; }
-  .account-section { grid-template-columns: 1fr; gap: 16px; padding: 24px 0; }
+  .login-card { padding: 24px 20px; }
+  .account-section { grid-template-columns: 1fr; gap: 16px; }
   .account-profile { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; }
   .account-invite-form { grid-template-columns: 1fr; }
   .issued-link { grid-template-columns: 1fr; }

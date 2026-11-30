@@ -647,7 +647,7 @@ function zoomSlider(extra = {}) {
     fillerColor: hexToRgba(CHART_THEME.SYSTEM, .12), dataBackground: { lineStyle: { color: CHART_THEME.LINE_STRONG }, areaStyle: { color: CHART_THEME.PANEL2 } },
     selectedDataBackground: { lineStyle: { color: CHART_THEME.SYSTEM }, areaStyle: { color: hexToRgba(CHART_THEME.SYSTEM, .15) } },
     handleStyle: { color: CHART_THEME.SURFACE, borderColor: CHART_THEME.LINE_STRONG }, moveHandleStyle: { color: CHART_THEME.LINE_STRONG },
-    textStyle: { color: CHART_THEME.MUTED, fontFamily: CHART_THEME.FONT_MONO, fontSize: 10 }, ...extra,
+    textStyle: { color: CHART_THEME.MUTED, fontFamily: CHART_THEME.FONT_MONO, fontSize: 11 }, ...extra,
   };
 }
 

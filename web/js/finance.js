@@ -105,6 +105,7 @@ function fillForm() {
   renderQuestions();
   renderEtfList();
   renderOtherSources();
+  updateStepStates();
 }
 
 /* ── 靜態區塊渲染 ────────────────────────────────────── */
@@ -115,6 +116,32 @@ function renderSteps() {
     `<button type="button" data-go="${i + 1}"><span class="n">${i + 1}</span>${l}</button>`).join("");
   $("steps").querySelectorAll("button").forEach(b =>
     b.addEventListener("click", () => goStep(Number(b.dataset.go))));
+  /* 手風琴：每步的標題列改為開關鈕（編號＋標題＋已填／待填），仍由 goStep 決定展開哪一步。 */
+  document.querySelectorAll(".fin-step").forEach(section => {
+    const n = Number(section.dataset.step), h2 = section.querySelector(":scope > h2");
+    const body = document.createElement("div");
+    body.className = "fin-step-body"; body.id = `fin-step-body-${n}`;
+    [...section.children].filter(c => c !== h2).forEach(c => body.append(c));
+    section.append(body);
+    h2.innerHTML = `<button type="button" class="fin-step-toggle" data-go="${n}" aria-controls="${body.id}" aria-expanded="false"><span class="n num">${n}</span><span class="t">${labels[n - 1]}</span><span class="fin-step-state" data-step-state="${n}">待填</span></button>`;
+    h2.querySelector("button").addEventListener("click", () => goStep(n));
+  });
+  document.querySelector(".fin-input").addEventListener("input", updateStepStates);
+  document.querySelector(".fin-input").addEventListener("change", updateStepStates);
+}
+
+/* 已填／待填只是顯示提示：該步有任何已輸入的欄位、已選答案或已加入的來源即視為已填，不影響試算。 */
+function updateStepStates() {
+  document.querySelectorAll(".fin-step").forEach(section => {
+    const filled = [...section.querySelectorAll("input, select")].some(el =>
+      el.type === "radio" ? el.checked
+      : el.type === "checkbox" ? false
+      : el.id.startsWith("f-") && el.value !== "" && el.tagName === "INPUT")
+      || (section.dataset.step === "5" && !!section.querySelector("#etf-list .fin-etf, #other-source-list [data-key]"))
+      || (section.dataset.step === "4" && $("f-risk_type_manual").value !== "");
+    const tag = section.querySelector("[data-step-state]");
+    if (tag) { tag.textContent = filled ? "已填" : "待填"; tag.classList.toggle("filled", filled); }
+  });
 }
 
 function goStep(n) {
@@ -123,6 +150,9 @@ function goStep(n) {
     el.classList.toggle("active", Number(el.dataset.step) === step));
   $("steps").querySelectorAll("button").forEach(b =>
     { const active = Number(b.dataset.go) === step; b.classList.toggle("active", active); b.setAttribute("aria-current", active ? "step" : "false"); });
+  document.querySelectorAll(".fin-step-toggle").forEach(b =>
+    b.setAttribute("aria-expanded", String(Number(b.dataset.go) === step)));
+  updateStepStates();
   $("btn-prev").disabled = step === 1;
   $("btn-next").disabled = step === MAX_STEP;
   const resultMap = [[0,4],[0,1],[1,3],[2,7],[2,3,7,9],[4,5,6],[8]];
@@ -476,11 +506,14 @@ function renderSkeleton() {
   $("result").querySelectorAll(".fin-section").forEach((section,i) => {
     if (i >= inputSteps.length) return;
     section.id = `finance-result-${i}`; section.tabIndex = -1;
-    const link = document.createElement("button"); link.type = "button"; link.className = "ghost small";
+    const link = document.createElement("button"); link.type = "button"; link.className = "quiet small fin-adjust";
     link.textContent = `調整相關輸入（步驟 ${inputSteps[i]}）`;
     link.onclick = () => { goStep(inputSteps[i]); document.querySelector(`.fin-step[data-step="${inputSteps[i]}"] input`)?.focus(); };
     section.append(link);
   });
+  /* 結果目錄：1–10 小圓角按鈕，點擊捲動到對應結果卡。 */
+  const tocNames = ["財務安全","每月投資能力","建議配置","每月 ETF 投入","複利模擬","本金與收益","三種報酬情境","風險分析","退休試算","再平衡"];
+  $("result-toc").innerHTML = tocNames.map((name, i) => `<a href="#finance-result-${i}"><span class="num">${i + 1}</span>${name}</a>`).join("");
 }
 
 /* ── 結果更新 ────────────────────────────────────────── */

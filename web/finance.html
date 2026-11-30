@@ -14,32 +14,32 @@
 </head>
 <body>
 <main class="fin-main">
-  <header class="desk-page-head">
-    <div><h1>財務規劃與長期投資</h1><p class="muted">研究證據與未來規劃假設分開記錄；試算結果不是報酬預測。</p></div>
-    <div class="desk-asof"><span>工作流程</span><strong>輸入 → 假設 → 試算</strong></div>
+  <header class="page-head">
+    <div><h1>財務規劃與長期投資</h1><p>研究證據與未來規劃假設分開記錄；試算結果不是報酬預測。</p></div>
+    <p class="fin-flow"><span class="sr-only">工作流程：</span>輸入 → 假設 → 試算</p>
   </header>
 
-  <div class="fin-bar">
+  <div class="card fin-bar">
     <label style="margin:0" for="profile-sel">情境</label>
     <select id="profile-sel"></select>
     <button id="btn-new" class="ghost small" type="button">新增情境</button>
     <button id="btn-save" class="small" type="button">儲存</button>
-    <button id="btn-del" class="ghost small" type="button">刪除</button>
+    <button id="btn-del" class="quiet small" type="button">刪除</button>
+    <span class="muted fin-save-hint" id="save-hint" role="status" aria-live="polite"></span>
     <span id="planner-form-error" class="fin-source-error" role="alert" tabindex="-1" hidden></span>
     <span class="grow"></span>
     <button id="btn-refresh-etf" class="ghost small" type="button" data-admin hidden>補齊 ETF 歷史資料</button>
-    <span class="muted" id="save-hint" role="status" aria-live="polite"></span>
   </div>
 
   <p class="fin-disclaimer" id="disclaimer">載入中…</p>
 
   <div class="fin-layout">
     <!-- ── 輸入區（Stepper） ───────────────────────────── -->
-    <aside class="fin-input">
-      <div class="fin-steps" id="steps"></div><nav id="step-results" class="step-results" aria-label="目前輸入對應的試算結果"></nav>
+    <aside class="card flush fin-input" aria-label="輸入步驟">
+      <div class="fin-steps" id="steps" hidden></div><nav id="step-results" class="step-results" aria-label="目前輸入對應的試算結果"></nav>
 
       <!-- Step 1 個人基本資料 -->
-      <div class="card fin-step" data-step="1">
+      <div class="fin-step" data-step="1">
         <h2>個人基本資料 <span class="step-n">Step 1</span></h2>
         <div class="fin-grid">
           <div><label for="f-age">目前年齡</label><input type="number" id="f-age" placeholder="30"></div>
@@ -54,7 +54,7 @@
       </div>
 
       <!-- 步驟 2 目前財務狀況 -->
-      <div class="card fin-step" data-step="2">
+      <div class="fin-step" data-step="2">
         <h2>目前財務狀況 <span class="step-n">步驟 2</span></h2>
         <fieldset><legend>收入（每月）</legend>
           <div class="fin-grid" style="padding:0 10px 10px">
@@ -99,7 +99,7 @@
       </div>
 
       <!-- Step 3 投資目標與金額 -->
-      <div class="card fin-step" data-step="3">
+      <div class="fin-step" data-step="3">
         <h2>投資目標與金額 <span class="step-n">Step 3</span></h2>
         <label for="f-a-initial_capital">初始本金（空白＝用現有投資資產合計）</label>
         <input type="number" id="f-a-initial_capital">
@@ -117,7 +117,7 @@
       </div>
 
       <!-- Step 4 風險承受度 -->
-      <div class="card fin-step" data-step="4">
+      <div class="fin-step" data-step="4">
         <h2>風險承受能力 <span class="step-n">Step 4</span></h2>
         <div id="risk-questions"></div>
         <label for="f-risk_type_manual">人工指定風險型態（覆寫問卷結果）</label>
@@ -127,7 +127,7 @@
       </div>
 
       <!-- Step 5 投資組合 -->
-      <div class="card fin-step" data-step="5">
+      <div class="fin-step" data-step="5">
         <h2>投資組合 <span class="step-n">Step 5</span></h2>
         <div class="flex" style="margin-bottom:10px">
           <label style="display:inline-flex;align-items:center;gap:6px;margin:0">
@@ -183,7 +183,7 @@
       </div>
 
       <!-- Step 6 試算假設 -->
-      <div class="card fin-step" data-step="6">
+      <div class="fin-step" data-step="6">
         <h2>試算假設 <span class="step-n">Step 6</span></h2>
         <label style="display:inline-flex;align-items:center;gap:6px">
           <input type="checkbox" id="f-a-use_portfolio_return" style="width:auto">
@@ -214,7 +214,7 @@
       </div>
 
       <!-- Step 7 退休設定 -->
-      <div class="card fin-step" data-step="7">
+      <div class="fin-step" data-step="7">
         <h2>退休設定 <span class="step-n">Step 7</span></h2>
         <div class="fin-grid">
           <div><label for="f-r-expense_monthly">退休後每月支出（今日購買力）</label>
@@ -247,9 +247,12 @@
     </aside>
 
     <!-- ── 結果區 ─────────────────────────────────────── -->
-    <section class="fin-result" id="result">
-      <div class="card"><p class="muted" style="margin:0">填入左側資料後，結果會即時更新。</p></div>
-    </section>
+    <div class="fin-result-col">
+      <nav class="fin-result-toc" id="result-toc" aria-label="試算結果目錄"></nav>
+      <section class="fin-result" id="result">
+        <div class="card"><p class="muted" style="margin:0">填入左側資料後，結果會即時更新。</p></div>
+      </section>
+    </div>
   </div>
   <dialog id="new-profile-dialog" class="fin-dialog" aria-labelledby="new-profile-title">
     <form id="new-profile-form" method="dialog">
