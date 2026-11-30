@@ -4,32 +4,42 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>個股 — 台股分析</title>
+<script>try{var t=localStorage.getItem("stocks.ui.theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="css/app.css">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script src="vendor/echarts.min.js"></script>
-<style>
-  .stock-layout { display: grid; grid-template-columns: 1fr 360px; gap: 14px; }
-  @media (max-width: 1100px) { .stock-layout { grid-template-columns: 1fr; } }
-  .head-price { font-size: 30px; font-weight: 700; }
-</style>
 </head>
 <body>
 <main class="stock-main">
-  <a class="back-link" id="stock-back" href="index.html">← 返回市場概況</a>
-  <div class="flex" id="stock-head">
-    <h1 id="title">載入中…</h1>
-    <span class="badge" id="mkt-badge"></span>
-    <span class="badge" id="ind-badge"></span>
-    <span class="spacer"></span>
-    <label class="sr-only" for="watch-tier">觀察名單分級</label><select id="watch-tier" disabled style="width:180px">
-      <option value="">－ 加入觀察名單 －</option>
-      <option value="research">研究中</option>
-      <option value="waiting">等買點</option>
-      <option value="holding">持有中</option>
-      <option value="__remove__">移出名單</option>
-    </select>
-    <button id="btn-refresh" disabled class="ghost" data-admin hidden>重新抓取資料</button>
-  </div>
+<div class="stock-columns">
+<div class="stock-primary">
+  <header class="stock-head" id="stock-head">
+    <div class="stock-title">
+      <p class="stock-crumb"><a class="back-link" id="stock-back" href="index.html">← 返回市場概況</a><span class="stock-meta"><span id="mkt-badge"></span><span aria-hidden="true">・</span><span id="ind-badge"></span></span></p>
+      <div class="stock-title-line">
+        <h1 id="title">載入中…</h1>
+        <span class="stock-price-line" aria-label="最新收盤價格與日期">
+          <span class="head-price num" id="price">—</span>
+          <span id="chg" class="num stock-chg">—</span>
+          <button id="btn-live" class="quiet small" type="button">查看即時價</button>
+        </span>
+      </div>
+      <p class="stock-subline"><span class="muted" id="qdate">（收盤價，每交易日收盤後更新一次）</span> <span id="live-quote" class="muted"></span></p>
+    </div>
+    <div class="stock-actions">
+      <label for="watch-tier">決策階段</label><select id="watch-tier" class="stage-select" disabled>
+        <option value="">－ 加入觀察名單 －</option>
+        <option value="research">研究中</option>
+        <option value="waiting">等買點</option>
+        <option value="holding">持有中</option>
+        <option value="__remove__">移出名單</option>
+      </select>
+      <button id="btn-refresh" disabled class="ghost icon" type="button" data-admin hidden title="重新抓取此股的深度資料（管理員）" aria-label="重新抓取資料">↻</button>
+    </div>
+  </header>
 
   <section id="stock-load-state" class="stock-load-state" role="status" aria-live="polite">
     <h2 id="stock-load-title">正在讀取個股資料</h2>
@@ -40,25 +50,20 @@
       <a href="index.html" class="btn ghost">返回市場概況</a>
     </div>
   </section>
+
   <div id="stock-content" hidden>
-  <div class="stock-price-line" aria-label="最新收盤價格與日期">
-    <span class="head-price" id="price">—</span>
-    <span id="chg" style="font-size:18px">—</span>
-    <span class="muted" id="qdate">（收盤價，每交易日收盤後更新一次）</span>
-    <button id="btn-live" class="ghost small" type="button">查看即時價</button>
-    <span id="live-quote" class="muted"></span>
-    <span class="spacer"></span>
-    <span class="muted" id="val-line">—</span>
-  </div>
+  <section class="kpi-strip compact stock-kpis" aria-label="估值與量價指標">
+    <div class="kpi"><span class="k">本益比</span><span class="v" id="kpi-pe">—</span></div>
+    <div class="kpi"><span class="k">股價淨值比</span><span class="v" id="kpi-pb">—</span></div>
+    <div class="kpi"><span class="k">殖利率</span><span class="v" id="kpi-yield">—</span></div>
+    <div class="kpi"><span class="k">成交量（張）</span><span class="v" id="kpi-volume">—</span></div>
+    <div class="kpi"><span class="k">距 260 日高</span><span class="v" id="kpi-offhigh">—</span></div>
+    <div class="kpi"><span class="k">量比</span><span class="v" id="kpi-volratio">—</span></div>
+  </section>
+  <p class="muted stock-val-line" id="val-line">—</p>
 
-  <nav class="stock-verdict" aria-label="研究結論摘要">
-    <a href="#system-evidence"><span>系統證據</span><strong id="verdict-evidence">讀取中…</strong></a>
-    <a href="#stock-judgment"><span>人工評分</span><strong id="verdict-score">讀取中…</strong></a>
-    <a href="#stock-risk"><span>風險與警訊</span><strong id="verdict-risk">讀取中…</strong></a>
-  </nav>
-
-  <div class="stock-layout mt">
-    <div class="stock-chart-area">
+  <section class="card stock-chart-area" aria-label="個股研究面向">
+    <div class="stock-tabs-row">
       <div class="tabs" id="tabs" role="tablist" aria-label="個股研究面向">
         <button type="button" id="tab-kline" role="tab" aria-controls="panel-kline" aria-selected="true" tabindex="0" data-tab="kline" class="active">K線量價</button>
         <button type="button" id="tab-revenue" role="tab" aria-controls="panel-revenue" aria-selected="false" tabindex="-1" data-tab="revenue">月營收</button>
@@ -67,85 +72,103 @@
         <button type="button" id="tab-valuation" role="tab" aria-controls="panel-valuation" aria-selected="false" tabindex="-1" data-tab="valuation">估值</button>
         <button type="button" id="tab-chips" role="tab" aria-controls="panel-chips" aria-selected="false" tabindex="-1" data-tab="chips">籌碼</button>
       </div>
-
-      <div class="card tab-panel" id="panel-kline" role="tabpanel" aria-labelledby="tab-kline" tabindex="0">
-        <p id="status-kline" class="stock-panel-status" role="status" aria-live="polite"></p>
-        <p id="summary-kline" class="stock-chart-summary"></p>
-        <details class="more stock-values"><summary>查看完整量價數值</summary><div id="values-kline"></div></details>
-        <div id="chart-kline" class="chart tall" aria-hidden="true"></div>
-        <p class="chart-hint">拖曳可平移；按住 Ctrl 加滾輪（或觸控板雙指縮放）調整區間，也可拖曳下方滑桿。</p>
-        <div class="muted" id="tech-line"></div>
-      </div>
-      <div class="card tab-panel" id="panel-revenue" role="tabpanel" aria-labelledby="tab-revenue" tabindex="0" hidden>
-        <p id="status-revenue" class="stock-panel-status" role="status" aria-live="polite"></p>
-        <p id="summary-revenue" class="stock-chart-summary"></p>
-        <div class="revenue-scale-controls"><label for="revenue-scale">年增率尺度</label><select id="revenue-scale"><option value="focus">聚焦常態區間</option><option value="full">顯示完整極值</option></select></div>
-        <div id="chart-revenue" class="chart tall" aria-hidden="true"></div>
-        <p id="revenue-scale-note" class="revenue-note" role="note"></p>
-        <details class="more"><summary>查看全部月份原始數值</summary><div id="revenue-values" class="scroll-x"></div></details>
-        <p class="muted">單月年增率易受工作天數/農曆年影響，同時看 3 個月累計年增率（框架二之3）。</p>
-      </div>
-      <div class="card tab-panel" id="panel-profit" role="tabpanel" aria-labelledby="tab-profit" tabindex="0" hidden>
-        <p id="status-profit" class="stock-panel-status" role="status" aria-live="polite"></p>
-        <p id="summary-profit" class="stock-chart-summary"></p>
-        <details class="more stock-values"><summary>查看完整獲利數值</summary><div id="values-profit"></div></details>
-        <div id="chart-margins" class="chart" aria-hidden="true"></div>
-        <div id="chart-eps" class="chart short" aria-hidden="true"></div>
-      </div>
-      <div class="card tab-panel" id="panel-health" role="tabpanel" aria-labelledby="tab-health" tabindex="0" hidden>
-        <p id="status-health" class="stock-panel-status" role="status" aria-live="polite"></p>
-        <p id="summary-health" class="stock-chart-summary"></p>
-        <details class="more stock-values"><summary>查看完整財務數值</summary><div id="values-health"></div></details>
-        <div id="chart-cashflow" class="chart" aria-hidden="true"></div>
-        <div id="chart-working" class="chart short" aria-hidden="true"></div>
-        <p class="muted">營業現金流應跟得上淨利；應收/存貨增速若遠高於營收增速是警訊（框架二之3）。</p>
-      </div>
-      <div class="card tab-panel" id="panel-valuation" role="tabpanel" aria-labelledby="tab-valuation" tabindex="0" hidden>
-        <p id="status-valuation" class="stock-panel-status" role="status" aria-live="polite"></p>
-        <p id="summary-valuation" class="stock-chart-summary"></p>
-        <details class="more stock-values"><summary>查看完整估值數值</summary><div id="values-valuation"></div></details>
-        <div id="chart-pe" class="chart" aria-hidden="true"></div>
-        <div id="val-summary" class="mt"></div>
-      </div>
-      <div class="card tab-panel" id="panel-chips" role="tabpanel" aria-labelledby="tab-chips" tabindex="0" hidden>
-        <p id="status-chips" class="stock-panel-status" role="status" aria-live="polite"></p>
-        <p id="summary-chips" class="stock-chart-summary"></p>
-        <details class="more stock-values"><summary>查看完整籌碼數值</summary><div id="values-chips"></div></details>
-        <div id="chart-insti" class="chart" aria-hidden="true"></div>
-        <div id="chart-margin-bal" class="chart short" aria-hidden="true"></div>
+      <div class="seg" id="kline-range" role="group" aria-label="K 線顯示區間">
+        <button type="button" data-range="63" aria-pressed="false">3M</button><button type="button" data-range="189" aria-pressed="true">9M</button><button type="button" data-range="250" aria-pressed="false">1Y</button><button type="button" data-range="0" aria-pressed="false">2Y</button>
       </div>
     </div>
 
-    <div class="stock-research">
-      <div class="card system-evidence" id="system-evidence">
-        <h2>系統證據 <span class="badge" id="tilt-badge"></span></h2>
-        <div id="narrative">載入中…</div>
-      </div>
-      <div class="card stock-judgment" id="stock-judgment">
-        <h2>人工判斷與評分 <span class="muted" id="score-total"></span></h2>
-        <div id="scorecard">載入中…</div>
-        <label for="score-note">備註</label>
-        <textarea id="score-note" rows="2"></textarea>
-        <div class="flex mt">
-          <button id="btn-save-score" class="small">儲存評分</button>
-          <span class="muted" id="score-verdict"></span>
-        </div>
-      </div>
-      <div class="card stock-risk" id="stock-risk">
-        <h2>風險與警訊</h2>
-        <div id="alerts">載入中…</div>
-        <h3>治理人工查核（無免費結構化資料）</h3>
-        <div id="checklist"></div>
-      </div>
-      <div class="card stock-next">
-        <h2>下一步</h2>
-        <div class="flex">
-          <a class="btn" id="link-plan" href="#">寫買進前八句話 →</a>
-        </div>
-      </div>
+    <div class="tab-panel" id="panel-kline" role="tabpanel" aria-labelledby="tab-kline" tabindex="0">
+      <p id="status-kline" class="stock-panel-status" role="status" aria-live="polite"></p>
+      <div id="chart-kline" class="chart tall" aria-hidden="true"></div>
+      <p class="chart-hint">拖曳可平移；按住 Ctrl 加滾輪（或觸控板雙指縮放）調整區間，也可拖曳下方滑桿。</p>
+      <div class="muted stock-tech-line" id="tech-line"></div>
+      <p id="summary-kline" class="stock-chart-summary"></p>
+      <details class="more stock-values disclosure"><summary>查看完整量價數值</summary><div id="values-kline"></div></details>
     </div>
+    <div class="tab-panel" id="panel-revenue" role="tabpanel" aria-labelledby="tab-revenue" tabindex="0" hidden>
+      <p id="status-revenue" class="stock-panel-status" role="status" aria-live="polite"></p>
+      <div class="revenue-scale-controls"><label for="revenue-scale">年增率尺度</label><select id="revenue-scale"><option value="focus">聚焦常態區間</option><option value="full">顯示完整極值</option></select></div>
+      <div id="chart-revenue" class="chart tall" aria-hidden="true"></div>
+      <p id="revenue-scale-note" class="revenue-note" role="note"></p>
+      <p id="summary-revenue" class="stock-chart-summary"></p>
+      <p class="muted">單月年增率易受工作天數/農曆年影響，同時看 3 個月累計年增率（框架二之3）。</p>
+      <details class="more disclosure"><summary>查看全部月份原始數值</summary><div id="revenue-values" class="scroll-x"></div></details>
+    </div>
+    <div class="tab-panel" id="panel-profit" role="tabpanel" aria-labelledby="tab-profit" tabindex="0" hidden>
+      <p id="status-profit" class="stock-panel-status" role="status" aria-live="polite"></p>
+      <div id="chart-margins" class="chart" aria-hidden="true"></div>
+      <div id="chart-eps" class="chart short" aria-hidden="true"></div>
+      <p id="summary-profit" class="stock-chart-summary"></p>
+      <details class="more stock-values disclosure"><summary>查看完整獲利數值</summary><div id="values-profit"></div></details>
+    </div>
+    <div class="tab-panel" id="panel-health" role="tabpanel" aria-labelledby="tab-health" tabindex="0" hidden>
+      <p id="status-health" class="stock-panel-status" role="status" aria-live="polite"></p>
+      <div id="chart-cashflow" class="chart" aria-hidden="true"></div>
+      <div id="chart-working" class="chart short" aria-hidden="true"></div>
+      <p id="summary-health" class="stock-chart-summary"></p>
+      <p class="muted">營業現金流應跟得上淨利；應收/存貨增速若遠高於營收增速是警訊（框架二之3）。</p>
+      <details class="more stock-values disclosure"><summary>查看完整財務數值</summary><div id="values-health"></div></details>
+    </div>
+    <div class="tab-panel" id="panel-valuation" role="tabpanel" aria-labelledby="tab-valuation" tabindex="0" hidden>
+      <p id="status-valuation" class="stock-panel-status" role="status" aria-live="polite"></p>
+      <div id="chart-pe" class="chart" aria-hidden="true"></div>
+      <p id="summary-valuation" class="stock-chart-summary"></p>
+      <div id="val-summary" class="mt"></div>
+      <details class="more stock-values disclosure"><summary>查看完整估值數值</summary><div id="values-valuation"></div></details>
+    </div>
+    <div class="tab-panel" id="panel-chips" role="tabpanel" aria-labelledby="tab-chips" tabindex="0" hidden>
+      <p id="status-chips" class="stock-panel-status" role="status" aria-live="polite"></p>
+      <div id="chart-insti" class="chart" aria-hidden="true"></div>
+      <div id="chart-margin-bal" class="chart short" aria-hidden="true"></div>
+      <p id="summary-chips" class="stock-chart-summary"></p>
+      <details class="more stock-values disclosure"><summary>查看完整籌碼數值</summary><div id="values-chips"></div></details>
+    </div>
+  </section>
+
+  <section class="card stock-snapshot" aria-labelledby="snapshot-title">
+    <h2 id="snapshot-title" class="sr-only">基本面快照</h2>
+    <div class="snapshot-grid" id="fundamental-snapshot">
+      <button type="button" class="snapshot-cell" data-goto="revenue"><span class="k" data-snap="revenue-k">月營收</span><span class="v" data-snap="revenue-v">—</span><span class="s" data-snap="revenue-s">讀取中…</span></button>
+      <button type="button" class="snapshot-cell" data-goto="profit"><span class="k" data-snap="profit-k">毛利率</span><span class="v" data-snap="profit-v">—</span><span class="s" data-snap="profit-s">讀取中…</span></button>
+      <button type="button" class="snapshot-cell" data-goto="health"><span class="k" data-snap="health-k">自由現金流</span><span class="v" data-snap="health-v">—</span><span class="s" data-snap="health-s">讀取中…</span></button>
+      <button type="button" class="snapshot-cell" data-goto="valuation"><span class="k" data-snap="valuation-k">本益比歷史位置</span><span class="v" data-snap="valuation-v">—</span><span class="s" data-snap="valuation-s">讀取中…</span></button>
+      <button type="button" class="snapshot-cell" data-goto="chips"><span class="k" data-snap="chips-k">法人近 20 筆</span><span class="v" data-snap="chips-v">—</span><span class="s" data-snap="chips-s">讀取中…</span></button>
+    </div>
+  </section>
   </div>
-  </div>
+</div>
+
+<aside class="stock-rail" aria-labelledby="rail-title">
+  <h2 id="rail-title">我的判斷</h2>
+  <nav class="stock-verdict" aria-label="研究結論摘要">
+    <a href="#system-evidence" class="verdict-system"><span>系統證據</span><strong id="verdict-evidence">讀取中…</strong></a>
+    <a href="#stock-judgment" class="verdict-mine"><span>人工評分</span><strong id="verdict-score">讀取中…</strong></a>
+    <a href="#stock-risk" class="verdict-risk"><span>風險與警訊</span><strong id="verdict-risk">讀取中…</strong></a>
+  </nav>
+
+  <section class="stock-judgment" id="stock-judgment" aria-labelledby="judgment-title">
+    <h3 id="judgment-title" class="sr-only">人工判斷與評分</h3>
+    <p class="score-total-line">評分 <span class="muted" id="score-total"></span></p>
+    <div id="scorecard">載入中…</div>
+    <label for="score-note">備註</label>
+    <textarea id="score-note" rows="3"></textarea>
+    <button id="btn-save-score" type="button" class="btn-block">儲存評分</button>
+    <p class="muted score-verdict" id="score-verdict"></p>
+  </section>
+
+  <section class="stock-risk" id="stock-risk" aria-labelledby="risk-title">
+    <h3 id="risk-title">風險與警訊</h3>
+    <div id="alerts">載入中…</div>
+    <details class="disclosure governance" id="governance-checks"><summary>治理人工查核（無免費結構化資料）</summary><div id="checklist"></div></details>
+  </section>
+
+  <section class="system-evidence" id="system-evidence" aria-labelledby="evidence-title">
+    <details class="disclosure"><summary><span id="evidence-title">系統證據說明 <span class="tag system" id="tilt-badge"></span></span></summary><div id="narrative">載入中…</div></details>
+  </section>
+
+  <a class="plan-link" id="link-plan" href="#"><span><strong>寫買進前八句話</strong><span class="muted">整理研究計畫，再決定是否進場</span></span><span aria-hidden="true">→</span></a>
+</aside>
+</div>
 </main>
 
 <script src="js/common.js"></script>

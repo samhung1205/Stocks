@@ -31,18 +31,18 @@ function profileControls(busy) {
 }
 
 
-/* 角色與曝險配色：刻意不用紅綠——財務規劃沒有「漲跌」的語意 */
+/* 規劃圖表的顏色都由 CSS token 推導（getter：切換亮／暗主題後讀到新值）；本頁刻意不用紅綠表示好壞。 */
 const RESEARCH_COLOR = {
-  indigo: CHART_THEME.ACCENT, slate: "#70798a", teal: "#4f7474",
-  ochre: "#8a6a32", graphite: "#5f626a", soft: "#8a8e97",
+  get indigo() { return CHART_THEME.SYSTEM; }, get slate() { return CHART_THEME.INK; }, get teal() { return CHART_THEME.MA[2]; },
+  get ochre() { return CHART_THEME.MA[0]; }, get graphite() { return CHART_THEME.INK; }, get soft() { return CHART_THEME.MUTED; },
 };
+/* 角色比例條是 HTML，直接用 CSS 變數，主題切換時自動換色。 */
 const ROLE_COLOR = {
-  core_tw: RESEARCH_COLOR.indigo, core_us: RESEARCH_COLOR.slate,
-  growth: "#6d7085", income: RESEARCH_COLOR.ochre,
-  defense: RESEARCH_COLOR.teal, cash: RESEARCH_COLOR.soft,
+  core_tw: "var(--system)", core_us: "var(--ink)", growth: "var(--ma120)", income: "var(--ma20)",
+  defense: "var(--ma240)", cash: "var(--line-strong)",
 };
-const ASSET_COLOR = { equity: RESEARCH_COLOR.indigo, bond: RESEARCH_COLOR.teal, cash: RESEARCH_COLOR.soft };
-const REGION_COLOR = { TW: RESEARCH_COLOR.indigo, US: RESEARCH_COLOR.slate, "-": RESEARCH_COLOR.soft };
+const ASSET_COLOR = { get equity() { return RESEARCH_COLOR.indigo; }, get bond() { return RESEARCH_COLOR.teal; }, get cash() { return RESEARCH_COLOR.soft; } };
+const REGION_COLOR = { get TW() { return RESEARCH_COLOR.indigo; }, get US() { return RESEARCH_COLOR.slate; }, get "-"() { return RESEARCH_COLOR.soft; } };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c =>
@@ -665,43 +665,43 @@ const axisY = () => ({
   axisLabel: { color: CHART_THEME.MUTED, formatter: v => fmt.wan(v) },
 });
 
+let lastChartResult = null;
+document.addEventListener("themechange", () => { if (lastChartResult) drawCharts(lastChartResult); });
+
 function drawCharts(r) {
+  lastChartResult = r;
   const pr = r.projection;
   const xs = pr.series.map(s => s.age ? `${s.age}歲` : `第${s.year}年`);
 
   chart("chart-growth").setOption({
-    ...baseOption({ legend: { data: ["累積投入本金", "投資組合總資產"], textStyle: { color: CHART_THEME.MUTED } } }),
+    ...baseOption({ legend: { data: ["累積投入本金", "投資組合總資產"], textStyle: { color: CHART_THEME.MUTED }, icon: "roundRect", itemWidth: 14, itemHeight: 3 } }),
     xAxis: axisX(xs), yAxis: axisY(),
-    tooltip: { trigger: "axis", backgroundColor: CHART_THEME.PANEL2, borderColor: CHART_THEME.BORDER,
-               textStyle: { color: CHART_THEME.TEXT, fontSize: 12 },
-               valueFormatter: v => fmt.twd(v) },
+    tooltip: glassTooltip({ axisPointer: { type: "line", lineStyle: { color: CHART_THEME.MUTED, type: "dashed" } }, valueFormatter: v => fmt.twd(v) }),
     series: [
       { name: "累積投入本金", type: "line", showSymbol: false,
         data: pr.series.map(s => s.total_contributed),
-        lineStyle: { color: RESEARCH_COLOR.soft, width: 2, type: "dashed" } },
+        lineStyle: { color: RESEARCH_COLOR.soft, width: 2, type: "dashed" }, itemStyle: { color: RESEARCH_COLOR.soft } },
       { name: "投資組合總資產", type: "line", showSymbol: false,
         data: pr.series.map(s => s.value),
-        lineStyle: { color: RESEARCH_COLOR.indigo, width: 2 },
-        areaStyle: { color: "rgba(85,93,122,.14)" } },
+        lineStyle: { color: RESEARCH_COLOR.indigo, width: 2 }, itemStyle: { color: RESEARCH_COLOR.indigo },
+        areaStyle: areaLine("", [], RESEARCH_COLOR.indigo).areaStyle },
     ],
   }, true);
 
   chart("chart-sources").setOption({
-    ...baseOption({ legend: { data: ["初始本金", "累積每月投入", "投資收益"], textStyle: { color: CHART_THEME.MUTED } } }),
+    ...baseOption({ legend: { data: ["初始本金", "累積每月投入", "投資收益"], textStyle: { color: CHART_THEME.MUTED }, icon: "roundRect", itemWidth: 14, itemHeight: 3 } }),
     xAxis: axisX(xs), yAxis: axisY(),
-    tooltip: { trigger: "axis", backgroundColor: CHART_THEME.PANEL2, borderColor: CHART_THEME.BORDER,
-               textStyle: { color: CHART_THEME.TEXT, fontSize: 12 },
-               valueFormatter: v => fmt.twd(v) },
+    tooltip: glassTooltip({ axisPointer: { type: "line", lineStyle: { color: CHART_THEME.MUTED, type: "dashed" } }, valueFormatter: v => fmt.twd(v) }),
     series: [
       { name: "初始本金", type: "line", stack: "s", showSymbol: false,
         data: pr.series.map(s => s.initial),
-        lineStyle: { width: 0 }, areaStyle: { color: RESEARCH_COLOR.teal } },
+        lineStyle: { width: 0 }, itemStyle: { color: hexToRgba(CHART_THEME.SYSTEM, .35) }, areaStyle: { color: hexToRgba(CHART_THEME.SYSTEM, .35) } },
       { name: "累積每月投入", type: "line", stack: "s", showSymbol: false,
         data: pr.series.map(s => s.contributed),
-        lineStyle: { width: 0 }, areaStyle: { color: RESEARCH_COLOR.indigo } },
+        lineStyle: { width: 0 }, itemStyle: { color: hexToRgba(CHART_THEME.SYSTEM, .7) }, areaStyle: { color: hexToRgba(CHART_THEME.SYSTEM, .7) } },
       { name: "投資收益", type: "line", stack: "s", showSymbol: false,
         data: pr.series.map(s => Math.max(s.returns, 0)),
-        lineStyle: { width: 0 }, areaStyle: { color: RESEARCH_COLOR.slate } },
+        lineStyle: { width: 0 }, itemStyle: { color: hexToRgba(CHART_THEME.MINE, .55) }, areaStyle: { color: hexToRgba(CHART_THEME.MINE, .55) } },
     ],
   }, true);
 
@@ -709,15 +709,13 @@ function drawCharts(r) {
   const scMeta = { conservative: ["保守", RESEARCH_COLOR.soft], base: ["基準", RESEARCH_COLOR.indigo],
                    optimistic: ["樂觀", RESEARCH_COLOR.teal] };
   chart("chart-scenarios").setOption({
-    ...baseOption({ legend: { data: Object.keys(SC).map(k => scMeta[k][0]), textStyle: { color: CHART_THEME.MUTED } } }),
+    ...baseOption({ legend: { data: Object.keys(SC).map(k => scMeta[k][0]), textStyle: { color: CHART_THEME.MUTED }, icon: "roundRect", itemWidth: 14, itemHeight: 3 } }),
     xAxis: axisX(xs), yAxis: axisY(),
-    tooltip: { trigger: "axis", backgroundColor: CHART_THEME.PANEL2, borderColor: CHART_THEME.BORDER,
-               textStyle: { color: CHART_THEME.TEXT, fontSize: 12 },
-               valueFormatter: v => fmt.twd(v) },
+    tooltip: glassTooltip({ axisPointer: { type: "line", lineStyle: { color: CHART_THEME.MUTED, type: "dashed" } }, valueFormatter: v => fmt.twd(v) }),
     series: Object.entries(SC).map(([k, s]) => ({
       name: scMeta[k][0], type: "line", showSymbol: false,
       data: s.series.map(x => x.value),
-      lineStyle: { color: scMeta[k][1], width: 2 },
+      lineStyle: { color: scMeta[k][1], width: 2 }, itemStyle: { color: scMeta[k][1] },
     })),
   }, true);
 
@@ -726,13 +724,12 @@ function drawCharts(r) {
     backgroundColor: "transparent",
     title: { text: "資產類別", left: "center", top: 4,
              textStyle: { color: CHART_THEME.MUTED, fontSize: 13, fontWeight: "normal" } },
-    tooltip: { trigger: "item", backgroundColor: CHART_THEME.PANEL2, borderColor: CHART_THEME.BORDER,
-               textStyle: { color: CHART_THEME.TEXT, fontSize: 12 },
-               formatter: p => `${p.name}：${p.value}%` },
+    tooltip: glassTooltip({ trigger: "item", formatter: p => `${p.name}：${p.value}%` }),
     series: [{
       type: "pie", radius: ["42%", "68%"], center: ["50%", "56%"],
       label: { color: CHART_THEME.TEXT, formatter: "{b} {c}%" },
-      labelLine: { lineStyle: { color: CHART_THEME.BORDER } },
+      labelLine: { lineStyle: { color: CHART_THEME.LINE_STRONG } },
+      itemStyle: { borderColor: CHART_THEME.SURFACE, borderWidth: 2 },
       data: Object.entries(ex.asset).map(([k, v]) => ({
         name: { equity: "股票", bond: "債券", cash: "現金" }[k] || k, value: v,
         itemStyle: { color: ASSET_COLOR[k] || RESEARCH_COLOR.soft },
@@ -745,10 +742,7 @@ function drawCharts(r) {
     ...baseOption({ grid: { left: 60, right: 30, top: 36, bottom: 30 } }),
     title: { text: "國家曝險", left: "center", top: 4,
              textStyle: { color: CHART_THEME.MUTED, fontSize: 13, fontWeight: "normal" } },
-    tooltip: { trigger: "axis", axisPointer: { type: "shadow" },
-               backgroundColor: CHART_THEME.PANEL2, borderColor: CHART_THEME.BORDER,
-               textStyle: { color: CHART_THEME.TEXT, fontSize: 12 },
-               valueFormatter: v => `${v}%` },
+    tooltip: glassTooltip({ axisPointer: { type: "shadow" }, valueFormatter: v => `${v}%` }),
     xAxis: { type: "value", max: 100, ...axisStyle() },
     yAxis: { type: "category", ...axisStyle(),
              data: regions.map(([k]) => ({ TW: "台灣", US: "美國", "-": "現金" }[k] || k)) },
@@ -761,19 +755,17 @@ function drawCharts(r) {
 
   const RT = r.retirement;
   chart("chart-withdraw").setOption({
-    ...baseOption({ legend: { data: ["正常情境", "退休初期負報酬"], textStyle: { color: CHART_THEME.MUTED } } }),
+    ...baseOption({ legend: { data: ["正常情境", "退休初期負報酬"], textStyle: { color: CHART_THEME.MUTED }, icon: "roundRect", itemWidth: 14, itemHeight: 3 } }),
     xAxis: axisX(RT.normal.series.map(s => `${s.age}歲`)), yAxis: axisY(),
-    tooltip: { trigger: "axis", backgroundColor: CHART_THEME.PANEL2, borderColor: CHART_THEME.BORDER,
-               textStyle: { color: CHART_THEME.TEXT, fontSize: 12 },
-               valueFormatter: v => fmt.twd(v) },
+    tooltip: glassTooltip({ axisPointer: { type: "line", lineStyle: { color: CHART_THEME.MUTED, type: "dashed" } }, valueFormatter: v => fmt.twd(v) }),
     series: [
       { name: "正常情境", type: "line", showSymbol: false,
         data: RT.normal.series.map(s => s.balance),
-        lineStyle: { color: RESEARCH_COLOR.indigo, width: 2 },
-        areaStyle: { color: "rgba(85,93,122,.12)" } },
+        lineStyle: { color: RESEARCH_COLOR.indigo, width: 2 }, itemStyle: { color: RESEARCH_COLOR.indigo },
+        areaStyle: areaLine("", [], RESEARCH_COLOR.indigo).areaStyle },
       { name: "退休初期負報酬", type: "line", showSymbol: false,
         data: RT.sorr.series.map(s => s.balance),
-        lineStyle: { color: RESEARCH_COLOR.ochre, width: 2, type: "dashed" } },
+        lineStyle: { color: RESEARCH_COLOR.ochre, width: 2, type: "dashed" }, itemStyle: { color: RESEARCH_COLOR.ochre } },
     ],
   }, true);
 }

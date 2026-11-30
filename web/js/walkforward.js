@@ -40,7 +40,7 @@
   const errorState = (title, error) => setRoot(`<div class="card state-card state-error"><div class="state-icon" aria-hidden="true">!</div><h1>${esc(title)}</h1><p>${esc(error?.message || error)}</p><a class="btn" href="strategy.html?walkforward=home">返回樣本外驗證</a></div>`);
 
   function evidenceNotice() {
-    return `<div class="wf-evidence-notice" role="note"><strong>獨立 fold 是主要的 OOS 證據</strong><span>每個 fold 都從現金開始、包含自己的進場成本；縫合（stitched）OOS 只作次要的路徑描述。最多 4 個 fold，所有跨 fold 摘要僅為敘述統計，不作顯著性或信賴區間宣稱。</span></div>`;
+    return `<div class="wf-evidence-notice notice" role="note"><strong>獨立 fold 是主要的 OOS 證據</strong><span class="notice-body">每個 fold 都從現金開始、包含自己的進場成本；縫合（stitched）OOS 只作次要的路徑描述。最多 4 個 fold，所有跨 fold 摘要僅為敘述統計，不作顯著性或信賴區間宣稱。</span></div>`;
   }
 
   async function loadContract() {
@@ -54,14 +54,21 @@
     try {
       const jobs = await api("/api/strategy-lab/walkforward/jobs?limit=50");
       setRoot(`<header class="lab-page-head"><div><a class="back-link" href="strategy.html">← 策略實驗室</a><h1>樣本外驗證</h1><p class="muted">檢查樣本內研究結果到了真正的樣本外（OOS）期間是否仍然成立；不做績效排行。</p></div></header>${evidenceNotice()}
-        <section class="card lab-section" aria-labelledby="wf-jobs-title"><div class="section-head"><div><h2 id="wf-jobs-title">研究紀錄</h2><p class="muted">依建立時間排列。請從策略回測結果或參數穩健性研究建立新的揭露試驗。</p></div></div>
+        <section class="card flush lab-section" aria-labelledby="wf-jobs-title"><div class="card-head"><h2 id="wf-jobs-title">研究紀錄</h2><p class="muted">依建立時間排列・新試驗請從回測結果或參數穩健性研究建立</p></div>
         ${jobs.length ? jobTable(jobs) : `<div class="empty-state"><h3>尚無樣本外驗證研究</h3><p>先開啟一份策略回測結果或參數穩健性研究，再建立 OOS 試驗。</p><div class="flex"><a class="btn" href="strategy.html">開啟策略回測</a><a class="btn ghost" href="strategy.html?optimization=home">開啟穩健性研究</a></div></div>`}</section>`);
     } catch (error) { errorState("樣本外驗證無法載入", error); }
   }
 
+  /* 評估結果：每個 fold 一個色塊（藍＝已評估、灰框＝無候選、淡色＝尚未完成），旁邊用文字寫出同樣的數字。 */
+  function foldBlocks(p) {
+    const total = p.total || 0, evaluated = p.evaluated || 0, none = p.no_candidate || 0;
+    const blocks = Array.from({ length: total }, (_, i) => `<span class="fold-block ${i < evaluated ? "evaluated" : i < evaluated + none ? "cash" : "pending"}"></span>`).join("");
+    return `<span class="fold-blocks" aria-hidden="true">${blocks}</span><span class="fold-blocks-text">已評估 ${evaluated}・無候選 ${none}</span>`;
+  }
   function jobTable(jobs) {
-    return `<div class="scroll-x"><table class="data lab-table"><thead><tr><th class="l">策略模板</th><th class="l">狀態</th><th>Fold 進度</th><th>已評估</th><th>無候選</th><th>建立時間</th><th class="l">動作</th></tr></thead><tbody>${jobs.map(job => `<tr>
-      <td class="l">${esc(label(job.template_key))}</td><td class="l"><span class="status-text status-${esc(job.status)}">${esc(label(job.status))}</span></td><td>${job.progress.completed} / ${job.progress.total}</td><td>${job.progress.evaluated}</td><td>${job.progress.no_candidate}</td><td>${dateTime(job.created_at)}</td><td class="l"><a href="strategy.html?walkforward=${encodeURIComponent(job.id)}">開啟研究</a></td></tr>`).join("")}</tbody></table></div>`;
+    return `<div class="scroll-x"><table class="data lab-table"><thead><tr><th class="l">策略模板</th><th class="l">狀態</th><th>Fold 進度</th><th class="l">評估結果</th><th>建立時間</th><th class="l">動作</th></tr></thead><tbody>${jobs.map(job => `<tr>
+      <td class="l"><strong>${esc(label(job.template_key))}</strong></td><td class="l"><span class="status-text status-${esc(job.status)}">${esc(label(job.status))}</span></td><td>${job.progress.completed} / ${job.progress.total}</td><td class="l fold-result">${foldBlocks(job.progress)}</td><td>${dateTime(job.created_at)}</td><td class="l"><a href="strategy.html?walkforward=${encodeURIComponent(job.id)}">開啟研究</a></td></tr>`).join("")}</tbody></table></div>
+      <p class="fold-legend muted"><span class="fold-block evaluated" aria-hidden="true"></span> 已評估 fold　<span class="fold-block cash" aria-hidden="true"></span> 無候選 fold（持現金，屬有效結果）</p>`;
   }
 
   async function createPage(strategyId, sourceRunId, sourceOptId) {
@@ -205,13 +212,14 @@
     const first = state.folds[0]?.windows, last = state.folds.at(-1)?.windows;
     setRoot(`<header class="lab-page-head compact research-header"><div><a class="back-link" href="strategy.html?walkforward=home">← 樣本外驗證</a><h1>${esc(state.strategy?.name || label(job.template_key))}</h1><p class="muted">${esc(label(job.template_key))} · 版本 ${esc(job.provenance.strategy_version_no || "—")}</p></div><div class="head-actions"><a class="btn ghost" href="strategy.html?walkforward=new${state.strategy ? `&id=${state.strategy.id}` : ""}">建立揭露後的新試驗</a></div>
 <p class="research-period">獨立 fold OOS · 主要證據 · ${esc(first?.train?.[0] || "—")} — ${esc(last?.test?.[1] || "—")}</p></header>
-      ${evidenceNotice()}${oosSummary()}<details class="more research-provenance"><summary>固定研究協定與來源紀錄</summary>${researchProtocol()}<pre class="contract-view">${esc(JSON.stringify({protocol:job.protocol, provenance:job.provenance, job_id:job.id}, null, 2))}</pre></details>${foldTimeline()}${isOosSection()}${parameterStability()}${evidenceSection()}${warningSection()}`);
+      ${evidenceNotice()}${oosSummary()}<details class="more research-provenance"><summary>固定研究協定與來源紀錄</summary>${researchProtocol()}<pre class="contract-view">${esc(JSON.stringify({protocol:job.protocol, provenance:job.provenance, job_id:job.id}, null, 2))}</pre></details>${foldTimeline()}${isOosSection()}<div class="wf-columns">${parameterStability()}${evidenceSection()}</div>${warningSection()}`);
+    window.setCrumbDetail?.(state.strategy?.name || label(job.template_key));
     if (state.foldEquity.length) StrategyCharts.independentOos("wf-independent-chart", state.foldEquity);
     bindEvidenceTabs();
   }
 
   function sectionHead(index, id, title, note) {
-    return `<div class="section-head"><div><h2 id="${id}">${title}</h2>${note ? `<p class="muted">${note}</p>` : ""}</div></div>`;
+    return `<div class="card-head"><div><h2 id="${id}">${title}</h2>${note ? `<p class="muted">${note}</p>` : ""}</div></div>`;
   }
 
   function researchProtocol() {
@@ -231,9 +239,19 @@
       <div class="wf-summary-grid">${items.map(([name, value, note]) => `<div><span>${esc(name)}</span><strong>${esc(value)}</strong><small>${esc(note)}</small></div>`).join("")}</div><p class="fin-note">僅為敘述統計 · ${c.evaluated} 個已評估 fold；不作統計顯著性或信賴區間宣稱。</p></section>`;
   }
 
+  /* Fold 時間線：橫軸為實際日期；灰＝訓練段、藍＝測試段（無候選時為灰框，表示持現金）。所有日期與標示同時以文字列出。 */
   function foldTimeline() {
+    const day = d => new Date(`${d}T00:00:00`).getTime();
+    const starts = state.folds.map(f => day(f.windows.train[0])), ends = state.folds.map(f => day(f.windows.test[1]));
+    const min = Math.min(...starts), max = Math.max(...ends), span = Math.max(1, max - min);
+    const at = d => ((day(d) - min) / span * 100).toFixed(2);
+    const years = [];
+    for (let y = new Date(min).getFullYear() + 1; y <= new Date(max).getFullYear(); y++) years.push(y);
     return `<section class="card optimization-section" aria-labelledby="wf-timeline-title">${sectionHead("03", "wf-timeline-title", "Fold 時間線", "每個 fold 都依序完成 訓練 → 凍結 → 測試；無候選（no_candidate）是有效結果，不是錯誤。")}
-      <div class="wf-timeline">${state.folds.map(f => {
+      <div class="wf-legend muted"><span class="wf-key train" aria-hidden="true"></span>訓練　<span class="wf-key test" aria-hidden="true"></span>測試（獨立從現金開始）　<span class="wf-key cash" aria-hidden="true"></span>無候選・持現金</div>
+      <div class="wf-timeline-v3">
+        <div class="wf-years" aria-hidden="true">${years.map(y => `<span style="left:${at(`${y}-01-01`)}%">${y}</span>`).join("")}</div>
+        ${state.folds.map(f => {
         const no = f.outcome === "no_candidate"; const flags = [
           `<span class="wf-badge ${no ? "cash" : "evaluated"}">${no ? "無候選 · 持現金" : "已評估"}</span>`,
           f.windows.truncated ? `<span class="wf-badge truncated">測試期未滿</span>` : "",
@@ -241,9 +259,14 @@
           f.candidate_flags?.primary_on_edge ? `<span class="wf-badge edge">主要候選在邊界</span>` : "",
           `<span class="wf-badge severity-${esc(f.severity?.max_severity || "info")}">OOS ${esc(severityLabel(f.severity?.max_severity))}</span>`,
         ].join("");
-        return `<article class="wf-fold-card ${no ? "is-cash" : ""}"><div class="wf-fold-head"><div><span>FOLD ${f.index + 1}</span><strong>${esc(f.windows.test[0])} → ${esc(f.windows.test[1])}</strong></div><div class="wf-badges">${flags}</div></div>
-          <div class="wf-track"><div class="wf-train"><span>訓練</span><strong>${esc(f.windows.train[0])}</strong><small>至 ${esc(f.windows.train[1])}</small></div><div class="wf-freeze"><span aria-hidden="true"></span><strong>凍結</strong><small>${no ? "無穩定候選" : "已鎖定中心點"}</small></div><div class="wf-test"><span>測試</span><strong>${no ? "持有現金" : `首次成交 ${esc(f.oos?.effective_first_fill_date || "—")}`}</strong><small>${no ? "未載入測試期資料" : "獨立從現金開始"}</small></div></div>
-          ${no ? `<p class="wf-cash-note">本 fold 無穩健候選，OOS 持現金。沒有以 IS 最高點或前一個 fold 的參數補位。</p>` : ""}</article>`;
+        return `<article class="wf-fold-row ${no ? "is-cash" : ""}">
+          <strong class="wf-fold-name">FOLD ${f.index + 1}</strong>
+          <div class="wf-bar" aria-hidden="true"><span class="wf-seg train" style="left:${at(f.windows.train[0])}%;width:${(at(f.windows.train[1]) - at(f.windows.train[0])).toFixed(2)}%"></span><span class="wf-seg test ${no ? "cash" : ""}" style="left:${at(f.windows.test[0])}%;width:${Math.max(.6, at(f.windows.test[1]) - at(f.windows.test[0])).toFixed(2)}%"></span></div>
+          <div class="wf-fold-info"><strong class="num">${esc(f.windows.test[0])} → ${esc(f.windows.test[1])}</strong>
+            <span class="wf-fold-detail">訓練 ${esc(f.windows.train[0])} 至 ${esc(f.windows.train[1])}・凍結：${no ? "無穩定候選" : "已鎖定中心點"}・測試：${no ? "持有現金，未載入測試期資料" : `首次成交 ${esc(f.oos?.effective_first_fill_date || "—")}`}</span>
+            <span class="wf-badges">${flags}</span>
+            ${no ? `<span class="wf-cash-note">本 fold 無穩健候選，OOS 持現金。沒有以 IS 最高點或前一個 fold 的參數補位。</span>` : ""}</div>
+        </article>`;
       }).join("")}</div></section>`;
   }
 
@@ -251,12 +274,7 @@
   function isOosSection() {
     const evaluated = state.folds.filter(f => f.outcome === "evaluated");
     return `<section class="card optimization-section" aria-labelledby="wf-compare-title">${sectionHead("04", "wf-compare-title", "IS → OOS", "成對比較凍結主要候選的訓練結果與獨立 OOS 結果；Δ 固定為 OOS − IS。")}
-      <div class="wf-compare-list">${evaluated.map(f => `<article class="wf-compare-fold"><div class="wf-compare-title"><strong>Fold ${f.index + 1}</strong><span>${esc(f.windows.test.join(" — "))}</span></div><div class="wf-paired-metrics">${metricDefs.map(([key, title, kind]) => {
-        const i = f.is_training?.metrics?.[key], o = f.oos_metrics?.[key], delta = finite(i) && finite(o) ? Number(o) - Number(i) : null;
-        const format = kind === "pct" ? pct : num;
-        return `<div class="wf-pair"><span>${esc(title)}</span><div><b>${format(i)}</b><i aria-hidden="true">→</i><b>${format(o)}</b></div><small>Δ ${format(delta, 2, true)}</small></div>`;
-      }).join("")}</div></article>`).join("")}</div>
-      ${evaluated.length ? `<div class="scroll-x"><table class="data wf-fallback-table"><caption>IS 與 OOS 數值對照表</caption><thead><tr><th class="l">Fold</th>${metricDefs.map(([, title]) => `<th>${esc(title)} IS</th><th>${esc(title)} OOS</th><th>Δ</th>`).join("")}</tr></thead><tbody>${evaluated.map(f => `<tr><td class="l">Fold ${f.index + 1}</td>${metricDefs.map(([key,, kind]) => { const i=f.is_training?.metrics?.[key],o=f.oos_metrics?.[key],d=finite(i)&&finite(o)?Number(o)-Number(i):null, format=kind==="pct"?pct:num; return `<td>${format(i)}</td><td>${format(o)}</td><td>${format(d,2,true)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>` : `<div class="empty-inline">沒有已評估的 fold 可比較；無候選的 fold 保持現金。</div>`}
+      ${evaluated.length ? `<div class="scroll-x"><table class="data wf-fallback-table wf-compare-table"><caption class="sr-only">IS 與 OOS 數值對照表；每個指標一欄「IS → OOS」，一欄 Δ（OOS − IS）</caption><thead><tr><th class="l">Fold</th>${metricDefs.map(([, title]) => `<th>${esc(title)}<span class="sr-only"> IS → OOS</span></th><th class="delta">Δ</th>`).join("")}</tr></thead><tbody>${evaluated.map(f => `<tr><td class="l"><strong>Fold ${f.index + 1}</strong><small class="row-note neutral">${esc(f.windows.test.join(" — "))}</small></td>${metricDefs.map(([key,, kind]) => { const i=f.is_training?.metrics?.[key],o=f.oos_metrics?.[key],d=finite(i)&&finite(o)?Number(o)-Number(i):null, format=kind==="pct"?pct:num; return `<td>${format(i)} <span aria-hidden="true">→</span><span class="sr-only">至</span> <b>${format(o)}</b></td><td class="delta">${format(d,2,true)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>` : `<div class="empty-inline">沒有已評估的 fold 可比較；無候選的 fold 保持現金。</div>`}
       <p class="fin-note">${evaluated.length} 個已評估 fold · 僅為敘述統計。Fold 數不足以支持顯著性、信賴區間或泛化宣稱。</p></section>`;
   }
 
@@ -273,7 +291,7 @@
     }).join("");
     const edgeCount = evaluated.filter(f => f.candidate_flags.primary_on_edge).length;
     return `<section class="card optimization-section" aria-labelledby="wf-stability-title">${sectionHead("05", "wf-stability-title", "參數穩定性", "凍結的中心點（medoid）、候選區域與邊界位置按 fold 揭露。")}
-      ${edgeCount ? `<div class="edge-alert" role="note"><span aria-hidden="true">!</span><div><strong>目前的預設搜尋空間可能受邊界限制</strong><p>${edgeCount} / ${evaluated.length} 個已評估 fold 的凍結主要候選位於搜尋邊界。此結果頁不提供直接擴大並重跑；若要擴張，必須建立新的揭露試驗。</p></div></div>` : ""}
+      ${edgeCount ? `<div class="edge-alert" role="note"><div><strong>目前的預設搜尋空間可能受邊界限制</strong><p>${edgeCount} / ${evaluated.length} 個已評估 fold 的凍結主要候選位於搜尋邊界。此結果頁不提供直接擴大並重跑；若要擴張，必須建立新的揭露試驗。</p></div></div>` : ""}
       <div class="scroll-x wf-table-wrap"><table class="data wf-stability-table"><thead><tr><th class="l">Fold</th><th class="l">凍結的中心點參數</th><th>主要候選</th><th>候選集合指紋</th><th>區域重疊度（Jaccard）</th><th>曲面分類</th><th>位於搜尋邊界</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
   }
 

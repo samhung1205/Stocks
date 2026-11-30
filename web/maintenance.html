@@ -4,12 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>資料維護 — 台股分析</title>
+<script>try{var t=localStorage.getItem("stocks.ui.theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="css/app.css">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
 <main class="maintenance-main">
-  <header class="desk-page-head"><div><h1>資料維護</h1><p class="muted">共享市場資料的更新、修復與回補。一般查看資料狀態請回儀表板。</p></div><div class="desk-asof">市場資料截至 <strong id="dashboard-asof">讀取中…</strong><span id="asof-lag" class="asof-lag" hidden></span><a id="freshness-indicator" class="freshness-indicator" href="#maintenance-status" aria-controls="maintenance-status">正在確認資料狀態</a></div></header>
+  <header class="desk-page-head"><div><h1>資料維護</h1><p class="muted">共享市場資料的更新、修復與回補。一般查看資料狀態請回儀表板。</p></div><div class="desk-asof">市場資料截至 <strong id="dashboard-asof">讀取中…</strong><span id="asof-lag" class="asof-lag" hidden></span></div></header>
 
   <p id="maintenance-denied" class="maintenance-denied" hidden>這一頁只開放管理員使用。資料日期與缺漏可在<a href="index.html#data-status-details">儀表板的資料狀態</a>查看。</p>
 

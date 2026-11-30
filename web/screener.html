@@ -4,37 +4,44 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>篩選器 — 台股分析</title>
+<script>try{var t=localStorage.getItem("stocks.ui.theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="css/app.css">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
 <main class="screen-main">
-  <header class="desk-page-head">
-    <div>
-
-      <h1>全市場篩選器</h1>
-      <p class="muted">以已知資料條件縮小研究範圍；結果是候選清單，不是投資建議。</p>
-    </div>
-    <div class="desk-asof"><span>研究動作</span><strong>定義條件 → 檢視候選</strong></div>
+  <header class="page-head">
+    <div><h1>全市場篩選器</h1><p>以已知資料條件縮小研究範圍；結果是候選清單，不是投資建議。</p></div>
+    <p class="page-head-note muted">定義條件 → 檢視候選</p>
   </header>
 
+  <section class="screen-quick" aria-labelledby="presets-label">
+    <p class="screen-quick-label" id="presets-label">快速篩選（套用並立即執行）</p>
+    <div class="screen-presets" id="presets" role="group" aria-labelledby="presets-label"></div>
+  </section>
+
+  <div class="screen-columns">
   <section class="card screen-filter" aria-labelledby="filter-heading">
-    <div class="screen-filter-head"><h2 id="filter-heading">篩選條件</h2><span class="muted">空白欄位不設限制</span></div>
-    <div class="flex screen-presets" id="presets"></div>
+    <div class="card-head screen-filter-head"><h2 id="filter-heading">篩選條件</h2><span class="muted">空白＝不設限</span></div>
     <div class="screen-groups">
-      <fieldset><legend>營運成長</legend><div><label for="p-rev_yoy_min">月營收 YoY ≥ (%)</label><input type="number" id="p-rev_yoy_min" placeholder="如 10"></div><div class="screen-checks"><label><input type="checkbox" id="p-rev_turn_pos"> 營收YoY由負轉正</label><label><input type="checkbox" id="p-rev_accel"> 營收YoY連3月加速</label></div></fieldset>
-      <fieldset><legend>估值與股息</legend><div><label for="p-pe_max">本益比 ≤</label><input type="number" id="p-pe_max" placeholder="如 15"></div><div><label for="p-yield_min">殖利率 ≥ (%)</label><input type="number" id="p-yield_min" placeholder="如 4"></div><details class="more" id="valuation-filters"><summary>股價淨值比條件</summary><div><label for="p-pb_max">股價淨值比 ≤</label><input type="number" id="p-pb_max" placeholder="如 2"></div></details></fieldset>
-      <fieldset><legend>交易與範圍</legend><div><label for="p-min_amount">日成交額 ≥ (百萬)</label><input type="number" id="p-min_amount" placeholder="如 50（流動性門檻）"></div><label><input type="checkbox" id="p-exclude_etf" checked> 排除ETF</label><details class="more" id="trading-filters"><summary>法人、量能與趨勢條件</summary><div><label for="p-insti_buy_days">法人連續買超 ≥ (天)</label><input type="number" id="p-insti_buy_days" placeholder="如 3"></div><div><label for="p-near_52w_high">距52週高 ≤ (%)</label><input type="number" id="p-near_52w_high" placeholder="如 5"></div><div><label for="p-vol_surge">量比 ≥ (倍)</label><input type="number" id="p-vol_surge" placeholder="如 2"></div><div class="screen-checks"><label><input type="checkbox" id="p-above_ma60"> 站上60日線</label><label><input type="checkbox" id="p-above_ma240"> 站上年線</label></div></details></fieldset>
+      <fieldset><legend>營運成長</legend><div class="screen-field"><label for="p-rev_yoy_min">月營收 YoY ≥ (%)</label><input type="number" id="p-rev_yoy_min" placeholder="如 10"></div><div class="screen-checks"><label><input type="checkbox" id="p-rev_turn_pos"> 營收 YoY 由負轉正</label><label><input type="checkbox" id="p-rev_accel"> 營收 YoY 連 3 月加速</label></div></fieldset>
+      <fieldset><legend>估值與股息</legend><div class="screen-field"><label for="p-pe_max">本益比 ≤</label><input type="number" id="p-pe_max" placeholder="如 15"></div><div class="screen-field"><label for="p-yield_min">殖利率 ≥ (%)</label><input type="number" id="p-yield_min" placeholder="如 4"></div><details class="more disclosure" id="valuation-filters"><summary>股價淨值比條件</summary><div class="screen-field"><label for="p-pb_max">股價淨值比 ≤</label><input type="number" id="p-pb_max" placeholder="如 1.5"></div></details></fieldset>
+      <fieldset><legend>交易與範圍</legend><div class="screen-field"><label for="p-min_amount">日成交額 ≥ (百萬)</label><input type="number" id="p-min_amount" placeholder="如 50"></div><div class="screen-checks"><label><input type="checkbox" id="p-exclude_etf" checked> 排除 ETF</label></div></fieldset>
+      <details class="more disclosure screen-more" id="trading-filters"><summary>法人、量能與趨勢</summary><div class="screen-field"><label for="p-insti_buy_days">法人連續買超 ≥ (天)</label><input type="number" id="p-insti_buy_days" placeholder="如 3"></div><div class="screen-field"><label for="p-near_52w_high">距 52 週高 ≤ (%)</label><input type="number" id="p-near_52w_high" placeholder="如 5"></div><div class="screen-field"><label for="p-vol_surge">量比 ≥ (倍)</label><input type="number" id="p-vol_surge" placeholder="如 2"></div><div class="screen-checks"><label><input type="checkbox" id="p-above_ma60"> 站上 60 日線</label><label><input type="checkbox" id="p-above_ma240"> 站上年線</label></div></details>
     </div>
     <div class="screen-actions">
       <button id="btn-run" type="button">執行篩選</button>
-      <button id="btn-clear" type="button" class="ghost">清除條件</button>
-      <p class="muted">營收條件需先抓取全市場月營收；均線與法人連買需先回填歷史。命中前 10 名會自動預抓深度資料。</p>
+      <button id="btn-clear" type="button" class="ghost">清除</button>
     </div>
+    <p class="muted screen-footnote">營收條件需先抓取全市場月營收；均線與法人連買需先回填歷史。命中前 10 名會自動預抓深度資料。</p>
   </section>
 
-  <section class="card mt screen-results" aria-labelledby="result-title">
-    <div class="section-head"><div><h2 id="result-title">篩選結果</h2><p class="muted" id="result-context">尚未執行篩選</p></div></div>
+  <section class="card screen-results" aria-labelledby="result-title">
+    <div class="card-head"><h2 id="result-title">篩選結果</h2><p class="muted" id="result-context">尚未執行篩選</p></div>
+    <div class="screen-applied" id="applied-filters" aria-label="已套用條件" hidden></div>
     <div class="scroll-x">
       <table class="data" id="results">
         <thead><tr>
@@ -49,10 +56,12 @@
           <th class="sortable" data-key="vol_ratio" aria-sort="none"><button type="button">量比<span class="arrow" aria-hidden="true"></span></button></th>
           <th></th>
         </tr></thead>
-        <tbody aria-live="polite"><tr class="table-state"><td colspan="11">選擇條件或套用快速篩選後執行。</td></tr></tbody>
+        <tbody aria-live="polite"><tr class="table-state"><td colspan="11"><div class="empty"><strong>尚未執行篩選</strong><br>選擇條件或套用快速篩選後執行。</div></td></tr></tbody>
       </table>
     </div>
+    <p class="muted screen-footnote">每列可一鍵「＋觀察」加入研究中，或開啟個股研究。</p>
   </section>
+  </div>
 </main>
 
 <script src="js/common.js"></script>
@@ -64,13 +73,15 @@ const CHECKS = ["above_ma60","above_ma240","rev_turn_pos","rev_accel","exclude_e
 async function loadPresets() {
   const presets = await api("/api/screener/presets");
   const el = document.getElementById("presets");
-  el.innerHTML = `<span class="muted">套用並立即篩選：</span>` +
+  el.innerHTML = "" +
     Object.entries(presets).map(([key, p]) =>
-      `<button type="button" class="ghost small" data-key="${key}">${p.label} · 執行</button>`).join("");
+      `<button type="button" class="preset" data-key="${key}" aria-pressed="false"><strong>${escapeHtml(p.label.split("：")[0])}</strong><span>${escapeHtml(p.label.split("：").slice(1).join("：") || "套用並執行")}</span></button>`).join("");
   el.addEventListener("click", e => {
-    const key = e.target.dataset.key;
+    const button = e.target.closest("[data-key]");
+    const key = button?.dataset.key;
     if (!key) return;
     clearForm();
+    el.querySelectorAll("[data-key]").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
     const params = presets[key].params;
     for (const [k, v] of Object.entries(params)) {
       const inp = document.getElementById("p-" + k);
@@ -82,7 +93,24 @@ async function loadPresets() {
   });
 }
 
+/* 已套用條件以標籤列出（讀表單目前的值與欄位名稱，純顯示）。 */
+function renderApplied() {
+  const box = document.getElementById("applied-filters");
+  const tags = [];
+  FIELDS.forEach(f => {
+    const inp = document.getElementById("p-" + f);
+    if (inp.value === "") return;
+    const label = document.querySelector(`label[for="p-${f}"]`)?.textContent.trim() || f;
+    const unit = label.match(/\(([^)]+)\)\s*$/)?.[1] || "";  // 「殖利率 ≥ (%)」→「殖利率 ≥ 4%」
+    tags.push(`${label.replace(/\s*\([^)]+\)\s*$/, "")} ${inp.value}${unit === "%" ? "%" : unit ? ` ${unit}` : ""}`);
+  });
+  CHECKS.forEach(c => { const inp = document.getElementById("p-" + c); if (inp.checked) tags.push(inp.closest("label")?.textContent.trim() || c); });
+  box.innerHTML = tags.map(t => `<span class="tag system">${escapeHtml(t)}</span>`).join("");
+  box.hidden = !tags.length;
+}
+
 function clearForm() {
+  document.querySelectorAll("#presets [data-key]").forEach(b => b.setAttribute("aria-pressed", "false"));
   FIELDS.forEach(f => document.getElementById("p-" + f).value = "");
   CHECKS.forEach(c => document.getElementById("p-" + c).checked = c === "exclude_etf");
 }
@@ -175,6 +203,7 @@ async function runScreen(keepSort = false) {
     currentHits = await api("/api/screener/run", { method: "POST", body: { params: collectParams() } });
     if (!keepSort) sortState = { key: "amount", dir: -1 };
     renderResults();
+    renderApplied();
     writeState();
   } catch (err) {
     document.getElementById("result-title").textContent = "篩選結果";
@@ -208,8 +237,9 @@ document.getElementById("btn-clear").addEventListener("click", () => {
   try { sessionStorage.removeItem("screener:last"); } catch {}
   document.getElementById("result-title").textContent = "篩選結果";
   document.getElementById("result-context").textContent = "尚未執行篩選";
+  document.getElementById("applied-filters").hidden = true;
   document.querySelector("#results tbody").innerHTML =
-    '<tr class="table-state"><td colspan="11">選擇條件或套用快速篩選後執行。</td></tr>';
+    '<tr class="table-state"><td colspan="11"><div class="empty"><strong>尚未執行篩選</strong><br>選擇條件或套用快速篩選後執行。</div></td></tr>';
   document.querySelectorAll("#results th.sortable").forEach(th => {
     th.classList.remove("active"); th.querySelector(".arrow").textContent = ""; th.setAttribute("aria-sort", "none");
   });

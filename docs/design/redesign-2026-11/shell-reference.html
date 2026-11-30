@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>外框與元件參考 — 台股分析</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<!--
+  靜態參考頁：示範外框（側欄＋玻璃頂部列＋⌘K 面板）與主要元件。
+  數字為 2026-11-30 收盤的範例值，只為呈現樣式；實作時一律用 API 資料。
+  直接用瀏覽器開啟即可（需網路載入字體）。
+-->
+</head>
+<body>
+<div class="app-shell">
+
+  <aside class="sidebar" id="sidebar" aria-label="全站導覽">
+    <a class="sidebar-brand" href="#"><span class="brand-mark">卷</span><span class="brand-text"><b>台股分析</b><span>研究卷宗</span></span></a>
+    <button class="sidebar-search" type="button" data-open-palette aria-label="搜尋股票或指令（⌘K）">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5"/></svg>
+      <span>搜尋股票或指令</span><kbd>⌘K</kbd>
+    </button>
+    <nav>
+      <div class="nav-group">
+        <div class="nav-group-label">市場研究</div>
+        <a class="nav-item" href="#" aria-current="page" title="儀表板"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg><span>儀表板</span></a>
+        <a class="nav-item" href="#" title="篩選器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg><span>篩選器</span></a>
+        <a class="nav-item" href="#" title="觀察名單"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span>觀察名單</span></a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">策略研究</div>
+        <a class="nav-item" href="#" title="策略實驗室"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9"/></svg><span>策略實驗室</span></a>
+        <a class="nav-item" href="#" title="參數穩健性"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4"/></svg><span>參數穩健性</span></a>
+        <a class="nav-item" href="#" title="樣本外驗證"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5"/></svg><span>樣本外驗證</span></a>
+        <a class="nav-item" href="#" title="策略投資組合"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg><span>策略投資組合</span></a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">個人決策</div>
+        <a class="nav-item" href="#" title="交易日誌"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg><span>交易日誌</span></a>
+        <a class="nav-item" href="#" title="財務規劃"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 7l12-3v3M16 13h2"/></svg><span>財務規劃</span></a>
+      </div>
+    </nav>
+    <div class="sidebar-foot">
+      <a class="freshness-chip" href="#"><span class="dot ok"></span><span><span class="num">2026-11-30</span> 收盤・已核實</span></a>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+        <button class="btn ghost" type="button" style="padding:0 8px;color:var(--ink)" aria-label="帳號選單"><span style="width:26px;height:26px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-size:12px;font-weight:700">管</span><span class="account-name">管理員</span></button>
+        <span style="display:flex;gap:2px">
+          <button class="btn ghost icon" type="button" id="theme-toggle" aria-label="切換亮暗主題">☀</button>
+          <button class="btn ghost icon" type="button" id="collapse-toggle" aria-label="收合導覽" aria-expanded="true">«</button>
+        </span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="app-content">
+    <header class="topbar">
+      <span style="display:flex;align-items:center;gap:10px">
+        <button class="btn ghost icon nav-toggle" type="button" id="drawer-toggle" aria-label="開啟導覽">☰</button>
+        <span class="crumb">市場研究　/　<strong>儀表板</strong></span>
+      </span>
+      <span style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="market-pill">加權 <b class="num">41,119.55</b> <span class="num" style="color:var(--price-up)">+4.61%</span></span>
+        <span class="market-pill">成交 <b class="num">10,196.9</b> 億</span>
+      </span>
+    </header>
+
+    <main>
+      <div class="page-head">
+        <div><h1>市場概況</h1><p>先確認資料日期，再看觀察名單警訊與大盤。</p></div>
+        <a class="asof-chip" href="#"><span class="dot ok"></span>資料截至 <b class="num">2026-11-30</b> 收盤</a>
+      </div>
+
+      <div class="notice"><strong>歷史回測 ≠ 未來預測</strong><span class="notice-body">提示框樣式示範：淡色圓角底，取代上下兩條橘線。</span><a class="notice-link" href="#">來源與下一步</a></div>
+
+      <section class="kpi-strip" aria-label="大盤指標">
+        <div class="kpi"><span class="label">加權指數</span><span class="value">41,119.55</span><span class="num" style="font-size:13px;color:var(--price-up)">+1,811.47　+4.61%</span></div>
+        <div class="kpi"><span class="label">成交金額</span><span class="value">10,196.9<small style="font:14px var(--font-sans)"> 億</small></span><span class="num muted" style="font-size:12px">2026-11-30</span></div>
+        <div class="kpi"><span class="label">三大法人淨買賣超</span><span class="value">+528.8<small style="font:14px var(--font-sans)"> 億</small></span><span class="muted" style="font-size:12px">外資 <span class="num">342.9</span>・投信 <span class="num">116</span>・自營 <span class="num">69.9</span></span></div>
+        <div class="kpi"><span class="label">市場寬度（漲／跌）</span><span class="value"><span style="color:var(--price-up)">1,737</span> / <span style="color:var(--price-down)">494</span></span>
+          <span class="breadth-bar"><span style="width:71.6%;background:var(--price-up)"></span><span style="width:8%;background:var(--line-strong)"></span><span style="width:20.4%;background:var(--price-down)"></span></span></div>
+      </section>
+
+      <section class="card flush" aria-labelledby="watch-h">
+        <div class="card-head">
+          <h2 id="watch-h">觀察名單</h2>
+          <span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <span class="seg" role="group" aria-label="決策階段">
+              <button type="button" aria-pressed="true">全部 8</button><button type="button" aria-pressed="false">持有中 2</button><button type="button" aria-pressed="false">等買點 1</button><button type="button" aria-pressed="false">研究中 5</button>
+            </span>
+            <select aria-label="產業"><option>全部產業</option></select>
+            <a href="#">完整名單 →</a>
+          </span>
+        </div>
+        <div class="table-scroll">
+          <table class="data">
+            <thead><tr><th>股票</th><th>決策階段</th><th class="num">收盤</th><th class="num">漲跌</th><th class="num">本益比</th><th>警訊</th></tr></thead>
+            <tbody>
+              <tr><td><b class="num">2330</b>　台積電</td><td><span class="tag hold">持有中</span></td><td class="num">2,280</td><td class="num" style="color:var(--price-up)">+100</td><td class="num">22.2</td><td class="muted">—</td></tr>
+              <tr><td><b class="num">2308</b>　台達電</td><td><span class="tag wait">等買點</span></td><td class="num">1,165</td><td class="num" style="color:var(--price-up)">+40</td><td class="num">33.8</td><td><a href="#" title="存貨年增 94%，遠高於營收年增 31%（另 1 項）" style="color:var(--mine);display:inline-flex;align-items:center;gap:6px"><span class="dot mine"></span>2 項</a></td></tr>
+              <tr><td><b class="num">1101</b>　台泥</td><td><span class="tag research">研究中</span></td><td class="num">25.55</td><td class="num" style="color:var(--price-up)">+0.5</td><td class="num">71.6</td><td class="muted">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" aria-label="元件示範">
+        <div class="card-head"><h2>元件</h2><span class="tag count">2 則警訊</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+          <button class="btn primary" type="button">主要動作</button>
+          <button class="btn" type="button">次要動作</button>
+          <button class="btn mine" type="button">儲存研究計畫</button>
+          <button class="btn ghost" type="button">取消</button>
+          <span class="tag system">系統證據</span>
+          <label class="field">本益比 ≤<input type="number" placeholder="如 15"></label>
+        </div>
+        <div class="tabs" role="tablist" style="margin-top:18px">
+          <button role="tab" aria-selected="true">K線量價</button><button role="tab" aria-selected="false">月營收</button><button role="tab" aria-selected="false">獲利能力</button><button role="tab" aria-selected="false">財務品質</button><button role="tab" aria-selected="false">估值</button><button role="tab" aria-selected="false">籌碼</button>
+        </div>
+        <div class="mine-block" style="margin-top:16px">待你評分區塊（淡橘底）：產業趨勢 <input type="number" class="input-mine" style="width:60px" aria-label="產業趨勢人工評分"> /15</div>
+        <details class="disclosure" style="margin-top:8px"><summary>治理與風險　<span class="num">5/5</span></summary><p class="muted" style="margin:0 0 8px">展開後顯示依據與 5 個治理查核連結。</p></details>
+        <div class="empty">尚未執行篩選。選擇條件或套用快速篩選後執行。</div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="palette-scrim" id="palette" hidden>
+  <div class="palette glass" role="dialog" aria-modal="true" aria-label="指令面板">
+    <div class="palette-input">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="color:var(--ink-2)"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5"/></svg>
+      <input id="palette-input" value="2330" aria-label="搜尋股票或指令" role="combobox" aria-expanded="true" aria-controls="palette-list">
+      <button class="btn small" type="button" data-close-palette>Esc</button>
+    </div>
+    <div id="palette-list" role="listbox" aria-label="結果">
+      <span class="palette-section">股票</span>
+      <div class="palette-list">
+        <a class="palette-option" role="option" aria-selected="true" href="#"><span><b class="num">2330</b>　台積電　<span class="muted" style="font-size:12px">上市・半導體業</span></span><span class="num">2,280 <span style="color:var(--price-up)">+4.59%</span></span></a>
+      </div>
+      <span class="palette-section">指令</span>
+      <div class="palette-list">
+        <a class="palette-option" role="option" aria-selected="false" href="#"><span>將 <b class="num">2330</b> 設為「等買點」</span><span class="muted" style="font-size:12px">觀察名單</span></a>
+        <a class="palette-option" role="option" aria-selected="false" href="#"><span>為 <b class="num">2330</b> 寫買進前八句話</span><span class="muted" style="font-size:12px">交易日誌</span></a>
+      </div>
+    </div>
+    <div class="palette-foot"><span>↑↓ 選擇</span><span>Enter 開啟</span><span>Esc 關閉</span></div>
+  </div>
+</div>
+
+<script>
+/* 只為參考頁互動；正式實作請整合進 web/js/common.js 的 renderNav()。 */
+const root = document.documentElement, sidebar = document.getElementById('sidebar'), palette = document.getElementById('palette');
+document.getElementById('theme-toggle').onclick = e => {
+  const dark = root.dataset.theme !== 'dark' && !(root.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  root.dataset.theme = dark ? 'dark' : 'light'; e.currentTarget.textContent = dark ? '☾' : '☀';
+};
+document.getElementById('collapse-toggle').onclick = e => {
+  const c = sidebar.classList.toggle('collapsed');
+  e.currentTarget.textContent = c ? '»' : '«'; e.currentTarget.setAttribute('aria-expanded', String(!c));
+};
+document.getElementById('drawer-toggle').onclick = () => sidebar.classList.toggle('open');
+let lastFocus = null;
+const openPalette = () => { lastFocus = document.activeElement; palette.hidden = false; document.getElementById('palette-input').focus(); };
+const closePalette = () => { palette.hidden = true; lastFocus && lastFocus.focus(); };
+document.querySelectorAll('[data-open-palette]').forEach(b => b.onclick = openPalette);
+document.querySelector('[data-close-palette]').onclick = closePalette;
+palette.addEventListener('click', e => { if (e.target === palette) closePalette(); });
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); palette.hidden ? openPalette() : closePalette(); }
+  if (e.key === 'Escape' && !palette.hidden) closePalette();
+});
+document.querySelectorAll('.seg').forEach(g => g.addEventListener('click', e => {
+  if (e.target.tagName !== 'BUTTON') return;
+  g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.target)));
+}));
+</script>
+</body>
+</html>

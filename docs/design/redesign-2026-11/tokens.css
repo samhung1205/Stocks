@@ -1,0 +1,156 @@
+/* =====================================================================
+   台股分析・研究卷宗  Design Tokens  v3（2026-11）
+   ---------------------------------------------------------------------
+   用法：整段取代 web/css/app.css 開頭的 :root { ... } 區塊。
+   - 「既有變數」保留原名，只換數值 → 現有 1,400 行 CSS 立即套用新配色。
+   - 「新增變數」供新元件（側欄、卡片、分段控制、玻璃浮層）使用。
+   - 暗色主題：<html data-theme="dark">；未設定時跟隨系統 prefers-color-scheme。
+   ===================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* ---------- 基礎色（新） ---------- */
+  --surface:        #FFFFFF;   /* 卡片、側欄、表單底 */
+  --surface-2:      #F4F6F9;   /* 次層底：表頭、分段控制底、側欄選中項、搜尋框 */
+  --line:           #E4E8EE;   /* 卡片邊框、表格列線、分隔線 */
+  --line-strong:    #D3DAE3;   /* 按鈕、輸入框、下拉選單邊框 */
+  --ink:            #111827;   /* 主文字、主要按鈕底色 */
+  --ink-2:          #5B6472;   /* 次要文字、標籤（對 --canvas 對比 ≥ 5:1） */
+
+  /* ---------- 語意色（新） ---------- */
+  --system:         #1F5FA8;   /* 「系統證據」與連結：量化分數、資料來源、可點連結 */
+  --system-tint:    rgba(31,95,168,.08);
+  --mine:           #B83C0A;   /* 「我的決定／需要我注意」：決策階段、待評分、警訊點、儲存計畫 */
+  --mine-tint:      #FCEEE6;
+  --ok:             #17803D;   /* 資料已核實、成功 */
+  --ok-tint:        #EAF5EE;
+  --grid:           #E4E8EE;   /* 圖表格線（虛線） */
+
+  /* ---------- 台股慣例：紅漲綠跌 ---------- */
+  --price-up:       #C62828;
+  --price-down:     #17803D;
+
+  /* ---------- 既有變數：保留名稱，改數值 ---------- */
+  --canvas:         #F2F4F7;   /* 頁面底色（冷灰，不帶米色） */
+  --paper:          var(--surface);
+  --inset:          var(--surface-2);
+  --text-primary:   var(--ink);
+  --text-secondary: var(--ink-2);
+  --rule:           var(--line);
+  --control-rule:   var(--line-strong);
+  --action:         var(--system);
+  --action-hover:   #174B86;
+  --focus:          #1F5FA8;
+  --evidence-primary:   var(--system);
+  --evidence-secondary: #6B7685;
+  --status-neutral: #5B6472;
+  --status-info:    #1F5FA8;
+  --status-caution: var(--mine);
+  --status-critical:#B42318;
+
+  --bg: var(--canvas); --panel: var(--paper); --panel2: var(--inset);
+  --border: var(--rule); --text: var(--text-primary); --muted: var(--text-secondary);
+  --up: var(--price-up); --down: var(--price-down); --accent: var(--action);
+  --warn: var(--status-caution); --danger: var(--status-critical); --success: var(--ok);
+
+  /* ---------- 間距（既有 + 補兩階） ---------- */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px;
+  --sp-6: 32px; --sp-7: 48px;
+  --sp-4h: 20px;  /* 卡片左右內距 */
+  --sp-5h: 28px;  /* 內容區左右內距 */
+
+  /* ---------- 圓角：分層、克制（避免「AI 模板感」） ---------- */
+  --r-xs: 4px;    /* 決策階段標籤、警訊數量標籤 */
+  --r-sm: 5px;    /* 分段控制內的按鈕、小 kbd */
+  --r-md: 7px;    /* 按鈕、輸入框、下拉選單 */
+  --r-lg: 10px;   /* 卡片、圖表容器、提示框 */
+  --r-xl: 14px;   /* 浮層：⌘K 指令面板 */
+  --r-pill: 999px;/* 只用在圓點、頭像 */
+
+  /* ---------- 陰影：一般區塊一律無陰影，只給浮層 ---------- */
+  --shadow-none: none;
+  --shadow-float: 0 0 0 1px rgba(17,24,39,.06), 0 12px 32px rgba(17,24,39,.14);
+
+  /* ---------- 玻璃：只用於頂部列、⌘K 面板、圖表游標提示 ---------- */
+  --glass-bg:      rgba(255,255,255,.66);
+  --glass-border:  rgba(255,255,255,.70);
+  --glass-line:    rgba(17,24,39,.08);   /* 玻璃內部分隔線 */
+  --glass-blur:    blur(18px) saturate(170%);
+  --bar-bg:        rgba(242,244,247,.72);/* 頂部列（較淡的玻璃） */
+  --bar-blur:      blur(14px) saturate(160%);
+  --scrim:         rgba(17,24,39,.16);   /* 指令面板背後的遮罩 */
+  --hl:            rgba(31,95,168,.08);  /* 指令面板選中列 */
+
+  /* ---------- 字體 ---------- */
+  --font-sans:  "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-serif: "Noto Serif TC", "Songti TC", "PMingLiU", serif;      /* 只用於頁標題、區塊標題、品牌 */
+  --font-mono:  "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace; /* 所有數字 */
+
+  /* ---------- 版面 ---------- */
+  --sidebar-w: 232px;
+  --sidebar-w-collapsed: 68px;
+  --content-max: 1320px;
+
+  /* ---------- 圖表專用 ---------- */
+  --ma20:  #B7791F;
+  --ma60:  #1F5FA8;
+  --ma120: #7B4BC4;
+  --ma240: #8C96A3;
+}
+
+/* ============================ 暗色主題 ============================ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #101B2D; --surface-2: #16233A;
+  --line: #22324A; --line-strong: #2E4160;
+  --ink: #E8EDF4; --ink-2: #93A3B8;
+  --system: #7FB2FF; --system-tint: rgba(127,178,255,.12);
+  --mine: #F5C04A;   --mine-tint: rgba(245,192,74,.14);
+  --ok: #3DD68C;     --ok-tint: rgba(61,214,140,.10);
+  --grid: #1C2B42;
+  --price-up: #FF6B6B; --price-down: #3DD68C;
+  --canvas: #0A1220;
+  --action-hover: #A9CBFF; --focus: #7FB2FF;
+  --evidence-secondary: #8C9BB0; --status-neutral: #93A3B8; --status-info: #7FB2FF;
+  --status-critical: #FF7A70;
+  --shadow-float: 0 12px 32px rgba(0,0,0,.40);
+  --glass-bg: rgba(20,32,52,.62); --glass-border: rgba(255,255,255,.10); --glass-line: rgba(255,255,255,.08);
+  --glass-blur: blur(18px) saturate(150%);
+  --bar-bg: rgba(10,18,32,.72);
+  --scrim: rgba(0,0,0,.35); --hl: rgba(127,178,255,.12);
+  --ma20: #F5C04A; --ma60: #7FB2FF; --ma120: #C49BFF; --ma240: #7D8DA3;
+}
+/* 使用者未手動選擇時，跟隨系統深色模式 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface: #101B2D; --surface-2: #16233A;
+    --line: #22324A; --line-strong: #2E4160;
+    --ink: #E8EDF4; --ink-2: #93A3B8;
+    --system: #7FB2FF; --system-tint: rgba(127,178,255,.12);
+    --mine: #F5C04A;   --mine-tint: rgba(245,192,74,.14);
+    --ok: #3DD68C;     --ok-tint: rgba(61,214,140,.10);
+    --grid: #1C2B42;
+    --price-up: #FF6B6B; --price-down: #3DD68C;
+    --canvas: #0A1220;
+    --action-hover: #A9CBFF; --focus: #7FB2FF;
+    --evidence-secondary: #8C9BB0; --status-neutral: #93A3B8; --status-info: #7FB2FF;
+    --status-critical: #FF7A70;
+    --shadow-float: 0 12px 32px rgba(0,0,0,.40);
+    --glass-bg: rgba(20,32,52,.62); --glass-border: rgba(255,255,255,.10); --glass-line: rgba(255,255,255,.08);
+    --glass-blur: blur(18px) saturate(150%);
+    --bar-bg: rgba(10,18,32,.72);
+    --scrim: rgba(0,0,0,.35); --hl: rgba(127,178,255,.12);
+    --ma20: #F5C04A; --ma60: #7FB2FF; --ma120: #C49BFF; --ma240: #7D8DA3;
+  }
+}
+
+/* 不支援 backdrop-filter 的瀏覽器：退回不透明底，確保數字可讀 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --glass-bg: var(--surface); --bar-bg: var(--canvas); }
+}
+/* 使用者要求降低透明度時：同上 */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass-bg: var(--surface); --bar-bg: var(--canvas); }
+}

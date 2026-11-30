@@ -4,13 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>儀表板 — 台股分析</title>
+<script>try{var t=localStorage.getItem("stocks.ui.theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="css/app.css">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script src="vendor/echarts.min.js"></script>
 </head>
 <body>
 <main class="dashboard-main">
-  <header class="desk-page-head"><div><h1 id="market-heading" tabindex="-1">市場概況</h1><p class="muted">先確認資料日期，再看觀察名單警訊與大盤。</p></div><div class="desk-asof">市場資料截至 <strong id="dashboard-asof">讀取中…</strong><span id="asof-lag" class="asof-lag" hidden></span><a id="freshness-indicator" class="freshness-indicator" href="#data-status-details" aria-controls="data-status-details">正在確認資料狀態</a></div></header>
+  <header class="page-head"><div><h1 id="market-heading" tabindex="-1">市場概況</h1><p>先確認資料日期，再看觀察名單警訊與大盤。</p></div><a class="asof-chip" href="#data-status-details" aria-controls="data-status-details"><span class="dot ok" aria-hidden="true"></span><span>資料截至 <strong id="dashboard-asof" class="num">讀取中…</strong></span><span id="asof-lag" class="asof-lag" hidden></span></a></header>
 
   <section class="freshness-alert" id="stale-banner" aria-label="資料更新提醒" hidden>
     <div role="status" aria-live="polite" aria-atomic="true"><strong id="stale-title"></strong><span id="stale-text"></span> <span id="stale-retry"></span></div>
@@ -27,20 +31,48 @@
 
   <section class="dashboard-context" aria-label="市場資料摘要">
     <p id="context-note" class="context-note" hidden></p>
-    <div class="grid cols-4" id="stat-cards">
-    <div class="card"><div class="k">加權指數</div><div class="v" id="taiex">—</div><div id="taiex-chg" class="muted">—</div></div>
-    <div class="card"><div class="k">成交金額</div><div class="v" id="amount">—</div><div class="muted" id="latest-date">—</div></div>
-    <div class="card"><div class="k">三大法人淨買賣超</div><div class="v" id="insti-amt">—</div><div class="muted" id="insti-detail">—</div></div>
-    <div class="card"><div class="k">市場寬度（漲/跌）</div><div class="v" id="breadth">—</div><div class="muted" id="breadth-total">—</div></div>
-  </div></section>
-
-  <section class="card dashboard-panel dashboard-watch-panel" aria-labelledby="watch-heading">
-    <div class="dashboard-panel-head"><h2 id="watch-heading" tabindex="-1">觀察名單速覽</h2><a href="watchlist.html">完整名單</a></div>
-    <p id="watch-tally" class="watch-tally" hidden></p>
-    <div id="watch-filters" class="watch-preview-filters" hidden>
-      <label>決策階段<select id="watch-tier" aria-controls="watch-table"><option value="all">全部階段</option></select></label>
-      <label>產業主題<select id="watch-industry" aria-controls="watch-table"><option value="all">全部產業</option></select></label>
+    <div class="kpi-strip" id="stat-cards">
+      <div class="kpi"><span class="k">加權指數</span><span class="v" id="taiex">—</span><span id="taiex-chg" class="muted">—</span></div>
+      <div class="kpi"><span class="k">成交金額</span><span class="v" id="amount">—</span><span class="muted num" id="latest-date">—</span></div>
+      <div class="kpi"><span class="k">三大法人淨買賣超</span><span class="v" id="insti-amt">—</span><span class="muted" id="insti-detail">—</span></div>
+      <div class="kpi"><span class="k">市場寬度（漲／跌）</span><span class="v" id="breadth">—</span><span class="breadth-bar" id="breadth-bar" aria-hidden="true" hidden><span class="up-part"></span><span class="flat-part"></span><span class="down-part"></span></span><span class="muted" id="breadth-total">—</span></div>
     </div>
+  </section>
+
+  <div class="dashboard-columns">
+    <section class="card dashboard-panel dashboard-market-panel" aria-labelledby="chart-heading">
+      <div class="card-head"><div><h2 id="chart-heading">加權指數走勢</h2><p class="dashboard-chart-period muted">近 60 個交易日 · 收盤指數（點）</p></div></div>
+      <div id="chart-state" class="dashboard-empty" role="status"><p id="chart-state-text">正在載入市場資料…</p><a id="chart-maintenance" class="btn ghost" href="maintenance.html" hidden>前往資料維護</a></div>
+      <div id="taiex-chart" class="chart" aria-hidden="true" hidden></div>
+      <p id="chart-description" class="dashboard-chart-description" hidden></p>
+      <details id="chart-data" class="dashboard-chart-data disclosure" hidden>
+        <summary>查看歷史數值</summary>
+        <div class="scroll-x history-values" tabindex="0" role="region" aria-label="加權指數歷史數值">
+          <table class="data"><caption>目前圖表的歷史收盤資料</caption><thead><tr><th scope="col">日期</th><th scope="col">收盤指數（點）</th></tr></thead><tbody id="chart-data-rows"></tbody></table>
+        </div>
+      </details>
+    </section>
+
+    <section class="card dashboard-today" aria-labelledby="today-heading">
+      <div class="card-head"><h2 id="today-heading">今日待看</h2><span class="tag count" id="today-count" hidden></span></div>
+      <div id="today-list" class="today-list"><p class="muted">正在讀取觀察名單…</p></div>
+      <p class="today-foot muted">研究計畫與追蹤事件請到 <a href="journal.html">交易日誌</a> 回看。</p>
+    </section>
+  </div>
+
+  <section class="card flush dashboard-panel dashboard-watch-panel" aria-labelledby="watch-heading">
+    <div class="card-head">
+      <h2 id="watch-heading" tabindex="-1">觀察名單</h2>
+      <div class="watch-head-tools">
+        <div id="watch-seg" class="seg" role="group" aria-label="依決策階段篩選" hidden></div>
+        <div id="watch-filters" class="watch-preview-filters" hidden>
+          <label class="sr-only" for="watch-tier">決策階段</label><select id="watch-tier" class="sr-only" tabindex="-1" aria-controls="watch-table"><option value="all">全部階段</option></select>
+          <label class="sr-only" for="watch-industry">產業主題</label><select id="watch-industry" aria-controls="watch-table"><option value="all">全部產業</option></select>
+        </div>
+        <a href="watchlist.html">完整名單 →</a>
+      </div>
+    </div>
+    <p id="watch-tally" class="watch-tally sr-only" hidden></p>
     <div id="watch-error" class="dashboard-error" hidden>
       <div role="alert"><strong>觀察名單無法載入</strong><p id="watch-error-text"></p></div>
       <button id="watch-retry" class="ghost" type="button">重新載入觀察名單</button>
@@ -61,21 +93,7 @@
     <p class="watch-mobile-note muted">漲跌與本益比請見「完整名單」。</p>
   </section>
 
-  <section class="card dashboard-panel dashboard-market-panel" aria-labelledby="chart-heading">
-    <h2 id="chart-heading">加權指數走勢</h2>
-    <p class="dashboard-chart-period muted">近 60 個交易日 · 收盤指數（點）</p>
-    <div id="chart-state" class="dashboard-empty" role="status"><p id="chart-state-text">正在載入市場資料…</p><a id="chart-maintenance" class="btn ghost" href="maintenance.html" hidden>前往資料維護</a></div>
-    <div id="taiex-chart" class="chart" aria-hidden="true" hidden></div>
-    <p id="chart-description" class="dashboard-chart-description" hidden></p>
-    <details id="chart-data" class="dashboard-chart-data" hidden>
-      <summary>查看歷史數值</summary>
-      <div class="scroll-x history-values" tabindex="0" role="region" aria-label="加權指數歷史數值">
-        <table class="data"><caption>目前圖表的歷史收盤資料</caption><thead><tr><th scope="col">日期</th><th scope="col">收盤指數（點）</th></tr></thead><tbody id="chart-data-rows"></tbody></table>
-      </div>
-    </details>
-  </section>
-
-  <details id="data-status-details" class="data-status mt">
+  <details id="data-status-details" class="card data-status">
     <summary><span>資料狀態與更新明細</span><span id="freshness-summary" class="muted">自動檢查</span></summary>
     <div class="data-status-body">
       <p class="muted">通常由系統自動檢查。資料來源發布時間不同，請以各項日期為準。</p>
@@ -160,19 +178,34 @@ async function pollFreshness() {
 let dashboardLoading = false, watchlistLoading = false;
 let dashboardLoaded = false, watchlistLoaded = false, dashboardChart;
 
+/* 加權指數面積線；主題切換時以同一份 history 重畫。 */
+function drawTaiex(history) {
+  dashboardChart = makeChart("taiex-chart", () => drawTaiex(history));
+  dashboardChart.setOption(baseOption({
+    legend: { show: false },
+    grid: { left: 16, right: 64, top: 16, bottom: 28 },
+    xAxis: { type: "category", boundaryGap: false, data: history.map(r => r.date), ...axisStyle() },
+    yAxis: { type: "value", scale: true, position: "right", ...axisStyle() },
+    series: [areaLine("加權指數", history.map(r => r.taiex_close), CHART_THEME.SYSTEM)],
+  }), true);
+  dashboardChart.resize();
+}
+
 async function renderDashboard(d) {
   const L = d.latest;
   // A successful empty/partial response must not retain values from a previous load.
   for (const id of ["taiex", "taiex-chg", "amount", "latest-date", "insti-amt", "insti-detail", "breadth", "breadth-total"])
     document.getElementById(id).textContent = "—";
+  document.getElementById("breadth-bar").hidden = true;
   document.getElementById("taiex-chg").className = "muted";
   document.getElementById("insti-amt").className = "v";
   document.getElementById("dashboard-asof").textContent = L ? `${L.date} 收盤` : "尚無市場資料";
+  setTopbarMarket(L);
   if (L) {
     document.getElementById("taiex").textContent = fmt.num(L.taiex_close, 2);
     const chg = document.getElementById("taiex-chg");
     chg.textContent = `${fmt.sign(L.taiex_change)} (${fmt.signPct(L.taiex_change_pct)})`;
-    chg.className = fmt.cls(L.taiex_change);
+    chg.className = `num ${fmt.cls(L.taiex_change)}`;
     document.getElementById("amount").textContent = fmt.yi(L.total_amount);
     document.getElementById("latest-date").textContent = L.date;
     const f = L.foreign_net_amt, t = L.trust_net_amt, dl = L.dealer_net_amt;
@@ -182,7 +215,7 @@ async function renderDashboard(d) {
       el.textContent = fmt.yi(total);
       el.className = "v " + fmt.cls(total);
       document.getElementById("insti-detail").textContent =
-        `外資 ${fmt.yi(f)}｜投信 ${fmt.yi(t)}｜自營 ${fmt.yi(dl)}`;
+        `外資 ${fmt.yi(f)}・投信 ${fmt.yi(t)}・自營 ${fmt.yi(dl)}`;
     } else {
       document.getElementById("insti-detail").textContent = `${L.date} 尚無三大法人金額資料`;
     }
@@ -191,6 +224,9 @@ async function renderDashboard(d) {
     document.getElementById("breadth").innerHTML =
       `<span class="up">${fmt.int(d.breadth.up)}</span> / <span class="down">${fmt.int(d.breadth.down)}</span>`;
     document.getElementById("breadth-total").textContent = `共 ${fmt.int(d.breadth.total)} 檔有報價`;
+    const bar = document.getElementById("breadth-bar"), flat = Math.max(0, d.breadth.total - d.breadth.up - d.breadth.down);
+    [d.breadth.up, flat, d.breadth.down].forEach((n, i) => { bar.children[i].style.width = `${n / d.breadth.total * 100}%`; });
+    bar.hidden = false;
   } else if (L) {
     document.getElementById("breadth-total").textContent = `${L.date} 尚無個股報價可計算`;
   }
@@ -214,15 +250,7 @@ async function renderDashboard(d) {
     if (points.length !== history.length) description.textContent += ` 另有 ${history.length - points.length} 筆缺少有效指數，詳見歷史數值。`;
   }
   if (points.length >= 2) {
-    dashboardChart ||= makeChart("taiex-chart");
-    dashboardChart.setOption(baseOption({
-      xAxis: { type: "category", data: history.map(r => r.date), ...axisStyle() },
-      yAxis: { type: "value", scale: true, ...axisStyle() },
-      series: [{ type: "line", data: history.map(r => r.taiex_close),
-                 showSymbol: false, lineStyle: { color: CHART_THEME.ACCENT, width: 2 },
-                 areaStyle: { color: CHART_THEME.ACCENT, opacity: .12 } }],
-    }), true);
-    dashboardChart.resize();
+    drawTaiex(history);
   } else {
     const user = await window.accountReady;
     const admin = user.role === "admin";
@@ -290,7 +318,10 @@ async function loadWatchlist() {
 
 document.getElementById("market-retry").addEventListener("click", loadDashboard);
 document.getElementById("watch-retry").addEventListener("click", loadWatchlist);
-document.getElementById("watch-search").addEventListener("click", () => document.getElementById("global-search").focus());
+document.getElementById("watch-search").addEventListener("click", () => openPalette());
+
+// 從其他頁的側欄資料狀態連過來時，直接展開明細。
+if (location.hash === '#data-status-details') document.getElementById('data-status-details').open = true;
 
 loadDashboard(); loadWatchlist(); pollFreshness();
 </script>

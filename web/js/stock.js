@@ -12,6 +12,12 @@ if (from === "screener") {
 if (from === "watchlist") { back.href = "watchlist.html"; back.textContent = "← 返回觀察名單"; }
 document.getElementById("link-plan").href = `journal.html?plan=${encodeURIComponent(SID || "")}`;
 
+/* 各面向讀過的資料留在頁面記憶體：主題切換時用同一份 rows 重畫，不重新呼叫 API。 */
+const dataCache = {};
+function cachedApi(path) {
+  return dataCache[path] ||= api(path).catch(err => { delete dataCache[path]; throw err; });
+}
+
 const charts = {};
 function chartOnce(id) {
   if (!window.echarts) {
@@ -35,6 +41,7 @@ function selectTab(button, focus = false) {
     document.getElementById(b.getAttribute("aria-controls")).hidden = !selected;
   }
   if (focus) { button.focus(); button.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  document.getElementById("kline-range").hidden = button.dataset.tab !== "kline";
   loadTab(button.dataset.tab);
   Object.values(charts).forEach(c => c.resize());
 }
@@ -73,6 +80,12 @@ async function loadTab(tab) {
   }
 }
 
+/* 切換亮／暗主題：已載入的面向以快取資料重畫圖表（文字摘要與數值表內容不變）。 */
+document.addEventListener("themechange", () => {
+  const draw = {kline: drawKline, revenue: drawRevenue, profit: drawProfit, health: drawHealth, valuation: drawValuation, chips: drawChips};
+  for (const tab of Object.keys(loaded)) if (loaded[tab]) draw[tab]().catch(() => {});
+});
+
 /* 圖表與表格讀取相同 rows；缺值保留「—」，原始單位寫在欄名。 */
 function dataTable(caption, rows, columns) {
   if (!rows.length) return `<p class="muted">${escapeHtml(caption)}：目前沒有資料。</p>`;
@@ -102,14 +115,20 @@ async function loadHead() {
     const chg = document.getElementById("chg");
     const pct = quote.change != null && quote.close ? quote.change / (quote.close - quote.change) * 100 : null;
     chg.textContent = `${fmt.sign(quote.change)} (${fmt.signPct(pct)})`;
-    chg.className = fmt.cls(quote.change);
-    document.getElementById("qdate").textContent = quote.date;
+    chg.className = `num stock-chg ${fmt.cls(quote.change)}`;
+    document.getElementById("price").className = `head-price num ${fmt.cls(quote.change)}`;
+    document.getElementById("qdate").textContent = `${quote.date} 收盤`;
+    document.getElementById("kpi-volume").textContent = quote.volume == null ? "—" : fmt.int(quote.volume / 1000);
   }
   else document.getElementById("qdate").textContent = "尚無收盤行情；空白不代表價格為零。";
   if (valuation) {
     document.getElementById("val-line").textContent =
-      `PE ${fmt.num(valuation.pe, 1)}｜PB ${fmt.num(valuation.pb, 2)}｜殖利率 ${fmt.pct(valuation.dividend_yield)}`;
+      `估值資料日 ${valuation.date || "—"}：PE ${fmt.num(valuation.pe, 1)}｜PB ${fmt.num(valuation.pb, 2)}｜殖利率 ${fmt.pct(valuation.dividend_yield)}`;
+    document.getElementById("kpi-pe").textContent = fmt.num(valuation.pe, 1);
+    document.getElementById("kpi-pb").textContent = fmt.num(valuation.pb, 2);
+    document.getElementById("kpi-yield").textContent = fmt.pct(valuation.dividend_yield);
   }
+  document.getElementById("ind-badge").textContent = info.industry || "產業未分類";
   if (watchlist) document.getElementById("watch-tier").value = watchTier = watchlist.tier;
 }
 
@@ -133,12 +152,13 @@ document.getElementById("watch-tier").addEventListener("change", async e => {
 
 document.getElementById("btn-refresh").addEventListener("click", async e => {
   if (!stockReady) return;
-  e.target.disabled = true; e.target.textContent = "抓取中…";
+  const button = e.currentTarget;
+  button.disabled = true; button.setAttribute("aria-label", "抓取中…"); button.title = "抓取中…";
   try {
     await api(`${stockPath}/deep`, {method: 'POST', body: {}});
     toast("資料已更新，重新載入頁面");
     location.reload();
-  } catch (err) { toastError("資料未更新：" + err.message); e.target.disabled = false; e.target.textContent = "重新抓取資料"; }
+  } catch (err) { toastError("資料未更新：" + err.message); button.disabled = false; button.setAttribute("aria-label", "重新抓取資料"); button.title = "重新抓取此股的深度資料（管理員）"; }
 });
 
 document.getElementById("btn-live").addEventListener("click", async e => {
@@ -166,10 +186,13 @@ function ma(closes, n) {
 }
 
 async function drawKline() {
-  let rows = await api(`${stockPath}/kline?days=500`);
-  if (rows.length < 30) {  // 深度抓取可能剛在背景開始 → 稍候再試一次
+  const klinePath = `${stockPath}/kline?days=500`;
+  let rows = await cachedApi(klinePath);
+  if (rows.length < 30 && !drawKline.retried) {  // 深度抓取可能剛在背景開始 → 稍候再試一次
+    drawKline.retried = true;
     await new Promise(r => setTimeout(r, 4000));
-    rows = await api(`${stockPath}/kline?days=500`);
+    rows = await api(klinePath);
+    dataCache[klinePath] = Promise.resolve(rows);
   }
   const maValues = { MA20: ma(rows.map(r => r.close), 20), MA60: ma(rows.map(r => r.close), 60),
     MA120: ma(rows.map(r => r.close), 120), MA240: ma(rows.map(r => r.close), 240) };
@@ -186,19 +209,18 @@ async function drawKline() {
   const dates = rows.map(r => r.date);
   const closes = rows.map(r => r.close);
   const k = rows.map(r => [r.open, r.high, r.low].some(v => v == null) ? ["-", "-", "-", "-"] : [r.open, r.close, r.low, r.high]);
-  const vols = rows.map((r, i) => ({
+  const vols = rows.map(r => ({
     value: r.volume == null ? null : r.volume / 1000,
-    itemStyle: { color: r.open == null ? CHART_THEME.MUTED : r.close >= r.open ? CHART_THEME.UP : CHART_THEME.DOWN, opacity: .6 },
+    itemStyle: volumeItemStyle(r.open == null ? null : r.close >= r.open),
   }));
   const mas = { MA20: ma(closes, 20), MA60: ma(closes, 60), MA120: ma(closes, 120), MA240: ma(closes, 240) };
-  const maColors = { MA20: "#835516", MA60: CHART_THEME.ACCENT, MA120: "#705c80", MA240: CHART_THEME.MUTED };
+  const lastClose = last?.close, prevClose = rows.at(-2)?.close;
+  const rangeStart = klineRange && rows.length > klineRange ? (1 - klineRange / rows.length) * 100 : 0;
   chartOnce("chart-kline").setOption(baseOption({
-    tooltip: { trigger: "axis", axisPointer: { type: "cross" },
-      backgroundColor: CHART_THEME.PANEL2, borderColor: CHART_THEME.BORDER, textStyle: { color: CHART_THEME.TEXT, fontSize: 12 } },
-    legend: { textStyle: { color: CHART_THEME.MUTED }, top: 0 },
+    legend: { textStyle: { color: CHART_THEME.MUTED }, top: 0, left: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3 },
     axisPointer: { link: [{ xAxisIndex: "all" }] },
-    grid: [{ left: 64, right: 20, top: 34, height: "58%" },
-           { left: 64, right: 20, top: "76%", height: "16%" }],
+    grid: [{ left: 64, right: 64, top: 34, height: "58%" },  // 右側留給最新價標籤
+           { left: 64, right: 64, top: "76%", height: "16%" }],
     xAxis: [
       { type: "category", data: dates, ...axisStyle() },
       { type: "category", gridIndex: 1, data: dates, axisLabel: { show: false }, ...axisStyle() },
@@ -208,24 +230,20 @@ async function drawKline() {
       { type: "value", gridIndex: 1, ...axisStyle(), axisLabel: { color: CHART_THEME.MUTED, formatter: v => fmt.int(v) } },
     ],
     dataZoom: [
-      { type: "inside", xAxisIndex: [0, 1], start: 55, end: 100,
+      { type: "inside", xAxisIndex: [0, 1], start: rangeStart, end: 100,
         zoomOnMouseWheel: "ctrl", moveOnMouseWheel: false },  // 滾輪留給頁面捲動
-      { type: "slider", xAxisIndex: [0, 1], bottom: 0, height: 16,
-        borderColor: CHART_THEME.BORDER, backgroundColor: CHART_THEME.PANEL2 },
+      zoomSlider({ xAxisIndex: [0, 1], bottom: 0, height: 16 }),
     ],
     series: [
-      { name: SID, type: "candlestick", data: k,
-        itemStyle: { color: CHART_THEME.UP, color0: CHART_THEME.DOWN,
-                     borderColor: CHART_THEME.UP, borderColor0: CHART_THEME.DOWN } },
-      ...Object.entries(mas).map(([name, data]) => ({
-        name, type: "line", data, showSymbol: false,
-        lineStyle: { width: 1.2, color: maColors[name] }, itemStyle: { color: maColors[name] } })),
-      { name: "成交量(張)", type: "bar", xAxisIndex: 1, yAxisIndex: 1, data: vols },
+      { name: SID, type: "candlestick", data: k, itemStyle: candleStyle(),
+        ...(lastClose == null ? {} : { markLine: lastPriceMarkLine(lastClose, prevClose == null ? null : lastClose >= prevClose) }) },
+      ...Object.entries(mas).map(([name, data], i) => maSeries(name, data, i)),
+      { name: "成交量(張)", type: "bar", xAxisIndex: 1, yAxisIndex: 1, data: vols, itemStyle: { color: CHART_THEME.MUTED, opacity: .45 } },
     ],
   }));
   const techLine = document.getElementById("tech-line");
   try {
-    const t = await api(`${stockPath}/technical`);
+    const t = await cachedApi(`${stockPath}/technical`);
     const position = (value, above, below) => value == null ? "資料不足，位置未知" : value ? above : below;
     techLine.textContent =
       `技術摘要（${rows.at(-1).date}）：近 ${Math.min(rows.length, 260)} 筆觀測最高 ${fmt.num(t.high_52w)}、最低 ${fmt.num(t.low_52w)} 元（僅含有高低價的紀錄）；距觀測高點 ${fmt.pct(t.off_high_pct)}；` +
@@ -239,9 +257,21 @@ async function drawKline() {
   }
 }
 
+/* K 線區間（3M／9M／1Y／2Y）：只調整已載入 500 筆的顯示範圍，不重新抓資料。 */
+let klineRange = 189;
+document.getElementById("kline-range").addEventListener("click", e => {
+  const button = e.target.closest("button[data-range]");
+  if (!button) return;
+  klineRange = Number(button.dataset.range);
+  e.currentTarget.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+  const chart = charts["chart-kline"];
+  const rows = chart?.getOption?.().xAxis?.[0]?.data?.length || 0;
+  if (chart && rows) chart.dispatchAction({ type: "dataZoom", start: klineRange && rows > klineRange ? (1 - klineRange / rows) * 100 : 0, end: 100 });
+});
+
 /* ── 月營收 ── */
 async function drawRevenue() {
-  const rows = await api(`${stockPath}/revenue`);
+  const rows = await cachedApi(`${stockPath}/revenue`);
   const last = rows.at(-1);
   document.getElementById("revenue-scale").disabled = !rows.length;
   setEvidence("revenue", last ? `${period(rows, "ym")}，共 ${rows.length} 個月。最新 ${last.ym} 月營收 ${fmt.yi(last.revenue)}，年增率 ${fmt.pct(last.yoy)}，累計年增率 ${fmt.pct(last.acc_yoy)}。` : "尚無月營收資料。下方原始數值不會把缺值當作零。");
@@ -261,7 +291,7 @@ async function drawRevenue() {
     const focused = scale.value === "focus" && hasExtreme;
     note.textContent = focused ? `年增率右軸聚焦 ±${fmt.num(edge, 0)}%；${yoy.filter(v => Math.abs(v) > edge).length} 個極值超出目前畫幅。可切換「顯示完整極值」或展開全部月份原始數值。` : "年增率右軸顯示所有極值；下方可展開全部月份原始數值。";
     chartOnce("chart-revenue").setOption(baseOption({
-    legend: { textStyle: { color: CHART_THEME.MUTED, fontSize: 12 }, top: 0, left: 8, itemWidth: 13 },
+    legend: { textStyle: { color: CHART_THEME.MUTED, fontSize: 12 }, top: 0, left: 8, icon: "roundRect", itemWidth: 14, itemHeight: 3 },
     grid: { left: 58, right: 48, top: 65, bottom: 36 },
     xAxis: { type: "category", data: rows.map(r => r.ym), ...axisStyle() },
     yAxis: [
@@ -270,9 +300,9 @@ async function drawRevenue() {
     ],
     series: [
       { name: "月營收", type: "bar", data: rows.map(r => r.revenue),
-        itemStyle: { color: CHART_THEME.ACCENT, opacity: .65 } },
+        itemStyle: { color: CHART_THEME.SYSTEM, opacity: .45, borderRadius: [2, 2, 0, 0] } },
       { name: "YoY%", type: "line", yAxisIndex: 1, showSymbol: false,
-        data: rows.map(r => r.yoy), lineStyle: { color: "#705c80", width: 2 }, itemStyle: { color: "#705c80" } },
+        data: rows.map(r => r.yoy), lineStyle: { color: CHART_THEME.INK, width: 1.6 }, itemStyle: { color: CHART_THEME.INK } },
       { name: "累計YoY%", type: "line", yAxisIndex: 1, showSymbol: false,
         data: rows.map(r => r.acc_yoy), lineStyle: { color: CHART_THEME.ACCENT, width: 1.5, type: "dashed" }, itemStyle: { color: CHART_THEME.ACCENT } },
     ],
@@ -284,7 +314,7 @@ async function drawRevenue() {
 
 /* ── 獲利能力 ── */
 async function drawProfit() {
-  const rows = await api(`${stockPath}/financials`);
+  const rows = await cachedApi(`${stockPath}/financials`);
   const last = rows.at(-1);
   setEvidence("profit", last ? `${period(rows, "quarter")}，共 ${rows.length} 季。最新 ${last.quarter} 毛利率 ${fmt.pct(last.gross_margin)}、營益率 ${fmt.pct(last.op_margin)}、淨利率 ${fmt.pct(last.net_margin)}、近四季 ROE ${fmt.pct(last.roe_ttm)}、單季 EPS ${fmt.num(last.eps)} 元。` : "尚無獲利資料，不能以空白推論獲利為零。",
     dataTable("季度獲利能力", rows, [["quarter", "季度"], ["gross_margin", "毛利率（%）"], ["op_margin", "營益率（%）"], ["net_margin", "淨利率（%）"], ["roe_ttm", "近四季 ROE（%）"], ["eps", "單季 EPS（元）"]]));
@@ -294,29 +324,29 @@ async function drawProfit() {
   }
   const q = rows.map(r => r.quarter);
   chartOnce("chart-margins").setOption(baseOption({
-    legend: { textStyle: { color: CHART_THEME.MUTED }, top: 0 },
+    legend: { textStyle: { color: CHART_THEME.MUTED }, top: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3 },
     xAxis: { type: "category", data: q, ...axisStyle() },
     yAxis: { type: "value", name: "%", ...axisStyle() },
     series: [
-      { name: "毛利率", type: "line", data: rows.map(r => r.gross_margin), showSymbol: false, lineStyle: { width: 2 } },
-      { name: "營益率", type: "line", data: rows.map(r => r.op_margin), showSymbol: false, lineStyle: { width: 2 } },
-      { name: "淨利率", type: "line", data: rows.map(r => r.net_margin), showSymbol: false, lineStyle: { width: 2 } },
+      { name: "毛利率", type: "line", data: rows.map(r => r.gross_margin), showSymbol: false, lineStyle: { width: 2, color: CHART_THEME.SYSTEM }, itemStyle: { color: CHART_THEME.SYSTEM } },
+      { name: "營益率", type: "line", data: rows.map(r => r.op_margin), showSymbol: false, lineStyle: { width: 2, color: CHART_THEME.INK }, itemStyle: { color: CHART_THEME.INK } },
+      { name: "淨利率", type: "line", data: rows.map(r => r.net_margin), showSymbol: false, lineStyle: { width: 2, color: CHART_THEME.MA[2] }, itemStyle: { color: CHART_THEME.MA[2] } },
       { name: "ROE(近四季)", type: "line", data: rows.map(r => r.roe_ttm), showSymbol: false,
-        lineStyle: { width: 1.5, type: "dashed", color: CHART_THEME.WARN } },
+        lineStyle: { width: 1.5, type: "dashed", color: CHART_THEME.MUTED }, itemStyle: { color: CHART_THEME.MUTED } },
     ],
   }));
   chartOnce("chart-eps").setOption(baseOption({
-    legend: { textStyle: { color: CHART_THEME.MUTED }, top: 0 },
+    legend: { textStyle: { color: CHART_THEME.MUTED }, top: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3 },
     xAxis: { type: "category", data: q, ...axisStyle() },
     yAxis: { type: "value", name: "EPS", ...axisStyle() },
     series: [{ name: "單季EPS", type: "bar", data: rows.map(r => r.eps),
-               itemStyle: { color: "rgba(240,82,79,.6)" } }],
+               itemStyle: { color: CHART_THEME.SYSTEM, opacity: .55, borderRadius: [2, 2, 0, 0] } }],
   }));
 }
 
 /* ── 財務品質 ── */
 async function drawHealth() {
-  const rows = await api(`${stockPath}/financials`);
+  const rows = await cachedApi(`${stockPath}/financials`);
   const last = rows.at(-1);
   setEvidence("health", last ? `${period(rows, "quarter")}。最新 ${last.quarter} 營業現金流 ${fmt.yi(last.op_cashflow)}、稅後淨利 ${fmt.yi(last.net_income)}、自由現金流 ${fmt.yi(last.fcf)}；存貨 ${fmt.yi(last.inventory)}、應收帳款 ${fmt.yi(last.receivables)}、負債比 ${fmt.pct(last.debt_ratio)}。` : "尚無財務品質資料，缺值不代表現金流為零。",
     dataTable("季度財務品質", rows, [["quarter", "季度"], ["op_cashflow", "營業現金流（元）", fmt.int], ["net_income", "稅後淨利（元）", fmt.int], ["fcf", "自由現金流（元）", fmt.int], ["inventory", "存貨（元）", fmt.int], ["receivables", "應收帳款（元）", fmt.int], ["debt_ratio", "負債比（%）"]]));
@@ -326,49 +356,49 @@ async function drawHealth() {
   }
   const q = rows.map(r => r.quarter);
   chartOnce("chart-cashflow").setOption(baseOption({
-    legend: { textStyle: { color: CHART_THEME.MUTED }, top: 0 },
+    legend: { textStyle: { color: CHART_THEME.MUTED }, top: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3 },
     xAxis: { type: "category", data: q, ...axisStyle() },
     yAxis: { type: "value", name: "億", ...axisStyle(), axisLabel: { color: CHART_THEME.MUTED, formatter: v => fmt.int(v / 1e8) } },
     series: [
       { name: "營業現金流", type: "bar", data: rows.map(r => r.op_cashflow),
-        itemStyle: { color: "rgba(63,178,111,.65)" } },
+        itemStyle: { color: CHART_THEME.SYSTEM, opacity: .6 } },
       { name: "稅後淨利", type: "bar", data: rows.map(r => r.net_income),
-        itemStyle: { color: CHART_THEME.ACCENT, opacity: .65 } },
+        itemStyle: { color: CHART_THEME.MUTED, opacity: .45 } },
       { name: "自由現金流", type: "line", data: rows.map(r => r.fcf), showSymbol: false,
-        lineStyle: { color: CHART_THEME.WARN, width: 1.6 } },
+        lineStyle: { color: CHART_THEME.INK, width: 1.6 }, itemStyle: { color: CHART_THEME.INK } },
     ],
   }));
   chartOnce("chart-working").setOption(baseOption({
-    legend: { textStyle: { color: CHART_THEME.MUTED }, top: 0 },
+    legend: { textStyle: { color: CHART_THEME.MUTED }, top: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3 },
     xAxis: { type: "category", data: q, ...axisStyle() },
     yAxis: [{ type: "value", name: "億", ...axisStyle(), axisLabel: { color: CHART_THEME.MUTED, formatter: v => fmt.int(v / 1e8) } },
             { type: "value", name: "負債比%", position: "right", splitLine: { show: false }, max: 100, ...axisStyle() }],
     series: [
-      { name: "存貨", type: "line", data: rows.map(r => r.inventory), showSymbol: false },
-      { name: "應收帳款", type: "line", data: rows.map(r => r.receivables), showSymbol: false },
+      { name: "存貨", type: "line", data: rows.map(r => r.inventory), showSymbol: false, lineStyle: { width: 1.8, color: CHART_THEME.SYSTEM }, itemStyle: { color: CHART_THEME.SYSTEM } },
+      { name: "應收帳款", type: "line", data: rows.map(r => r.receivables), showSymbol: false, lineStyle: { width: 1.8, color: CHART_THEME.MA[2] }, itemStyle: { color: CHART_THEME.MA[2] } },
       { name: "負債比%", type: "line", yAxisIndex: 1, data: rows.map(r => r.debt_ratio),
-        showSymbol: false, lineStyle: { type: "dashed" } },
+        showSymbol: false, lineStyle: { type: "dashed", width: 1.4, color: CHART_THEME.MUTED }, itemStyle: { color: CHART_THEME.MUTED } },
     ],
   }));
 }
 
 /* ── 估值 ── */
 async function drawValuation() {
-  const v = await api(`${stockPath}/valuation`);
+  const v = await cachedApi(`${stockPath}/valuation`);
   const hist = v.history || [];
   const current = v.current;
   setEvidence("valuation", current ? `${current.date} 本益比 ${fmt.num(current.pe, 1)} 倍、股價淨值比 ${fmt.num(current.pb, 2)} 倍、殖利率 ${fmt.pct(current.dividend_yield)}。圖表紀錄 ${period(hist, "date")}，共 ${hist.length} 筆；百分位依現有歷史樣本計算，不保證涵蓋五年。` : "尚無估值紀錄，不能據此判斷便宜或昂貴。",
     dataTable("估值歷史（圖表期間）", hist, [["date", "日期"], ["pe", "本益比（倍）"], ["pb", "股價淨值比（倍）"], ["dividend_yield", "殖利率（%）"]]));
   if (hist.length > 5) {
     chartOnce("chart-pe").setOption(baseOption({
-      legend: { textStyle: { color: CHART_THEME.MUTED }, top: 0 },
+      legend: { textStyle: { color: CHART_THEME.MUTED }, top: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3 },
       xAxis: { type: "category", data: hist.map(r => r.date), ...axisStyle() },
       yAxis: [{ type: "value", name: "PE", scale: true, ...axisStyle() },
               { type: "value", name: "殖利率%", position: "right", splitLine: { show: false }, ...axisStyle() }],
       series: [
-        { name: "本益比", type: "line", data: hist.map(r => r.pe), showSymbol: false, lineStyle: { width: 2 } },
+        { name: "本益比", type: "line", data: hist.map(r => r.pe), showSymbol: false, lineStyle: { width: 2, color: CHART_THEME.SYSTEM }, itemStyle: { color: CHART_THEME.SYSTEM } },
         { name: "殖利率%", type: "line", yAxisIndex: 1, data: hist.map(r => r.dividend_yield),
-          showSymbol: false, lineStyle: { width: 1.5, type: "dashed", color: CHART_THEME.DOWN } },
+          showSymbol: false, lineStyle: { width: 1.5, type: "dashed", color: CHART_THEME.MA[0] }, itemStyle: { color: CHART_THEME.MA[0] } },
       ],
     }));
   } else {
@@ -388,7 +418,7 @@ async function drawValuation() {
 
 /* ── 籌碼 ── */
 async function drawChips() {
-  const c = await api(`${stockPath}/chips`);
+  const c = await cachedApi(`${stockPath}/chips`);
   const inst = c.institutional || [];
   const mg = c.margin || [];
   let cum = 0;
@@ -409,27 +439,27 @@ async function drawChips() {
     dataTable("融資券餘額", mg, [["date", "日期"], ["margin_balance", "融資餘額（張）"], ["short_balance", "融券餘額（張）"]]));
   if (inst.length) {
     chartOnce("chart-insti").setOption(baseOption({
-      legend: { textStyle: { color: CHART_THEME.MUTED }, top: 0 },
+      legend: { textStyle: { color: CHART_THEME.MUTED }, top: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3 },
       xAxis: { type: "category", data: inst.map(r => r.date), ...axisStyle() },
       yAxis: [{ type: "value", name: "張", ...axisStyle(), axisLabel: { color: CHART_THEME.MUTED, formatter: v => fmt.int(v) } },
               { type: "value", name: "累計(張)", position: "right", splitLine: { show: false }, ...axisStyle() }],
       series: [
-        { name: "外資", type: "bar", stack: "n", data: inst.map(r => r.foreign_net == null ? null : r.foreign_net / 1000) },
-        { name: "投信", type: "bar", stack: "n", data: inst.map(r => r.trust_net == null ? null : r.trust_net / 1000) },
-        { name: "自營", type: "bar", stack: "n", data: inst.map(r => r.dealer_net == null ? null : r.dealer_net / 1000) },
+        { name: "外資", type: "bar", stack: "n", data: inst.map(r => r.foreign_net == null ? null : r.foreign_net / 1000), itemStyle: { color: CHART_THEME.SYSTEM, opacity: .7 } },
+        { name: "投信", type: "bar", stack: "n", data: inst.map(r => r.trust_net == null ? null : r.trust_net / 1000), itemStyle: { color: CHART_THEME.MA[2], opacity: .7 } },
+        { name: "自營", type: "bar", stack: "n", data: inst.map(r => r.dealer_net == null ? null : r.dealer_net / 1000), itemStyle: { color: CHART_THEME.MUTED, opacity: .6 } },
         { name: "累計買賣超", type: "line", yAxisIndex: 1, data: cumLine, showSymbol: false,
-          lineStyle: { color: CHART_THEME.WARN, width: 1.6 } },
+          lineStyle: { color: CHART_THEME.INK, width: 1.6 }, itemStyle: { color: CHART_THEME.INK } },
       ],
     }));
   } else emptyCharts(["chart-insti"], "尚無法人資料。");
   if (mg.length) {
     chartOnce("chart-margin-bal").setOption(baseOption({
-      legend: { textStyle: { color: CHART_THEME.MUTED }, top: 0 },
+      legend: { textStyle: { color: CHART_THEME.MUTED }, top: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3 },
       xAxis: { type: "category", data: mg.map(r => r.date), ...axisStyle() },
       yAxis: { type: "value", name: "張", ...axisStyle() },
       series: [
-        { name: "融資餘額", type: "line", data: mg.map(r => r.margin_balance), showSymbol: false },
-        { name: "融券餘額", type: "line", data: mg.map(r => r.short_balance), showSymbol: false },
+        { name: "融資餘額", type: "line", data: mg.map(r => r.margin_balance), showSymbol: false, lineStyle: { width: 1.8, color: CHART_THEME.SYSTEM }, itemStyle: { color: CHART_THEME.SYSTEM } },
+        { name: "融券餘額", type: "line", data: mg.map(r => r.short_balance), showSymbol: false, lineStyle: { width: 1.8, color: CHART_THEME.MINE }, itemStyle: { color: CHART_THEME.MINE } },
       ],
     }));
   }
@@ -441,8 +471,8 @@ async function loadNarrative() {
   const s = await api(`${stockPath}/summary`);
   const badge = document.getElementById("tilt-badge");
   badge.textContent = `${s.tilt}（量化 ${s.quant_score}/${s.quant_max}）`;
-  badge.className = "badge " + (s.tilt === "偏多" ? "up" : s.tilt === "偏空" ? "down" : "");
-  document.getElementById("verdict-evidence").textContent = `${s.tilt}｜量化 ${s.quant_score}/${s.quant_max}`;
+  badge.className = "tag system";
+  document.getElementById("verdict-evidence").textContent = `${s.tilt} ${s.quant_score}/${s.quant_max}`;
   const rows = s.lines.map(l => `
     <p style="margin:6px 0"><b>${l.label}</b>
       <span class="muted">（${l.effective != null ? l.effective : "—"}/${l.max}分）</span>：
@@ -457,23 +487,39 @@ async function loadNarrative() {
 async function loadScore() {
   const card = await api(`${stockPath}/score`);
   const el = document.getElementById("scorecard");
-  el.innerHTML = card.items.map(it => `
-    <div class="score-row">
-      <span>${it.label}<span class="muted">/${it.max}</span></span>
-      <div class="score-bar"><div style="width:${(it.effective || 0) / it.max * 100}%"></div></div>
-      <span>${it.effective != null ? it.effective : "—"}</span>
-      <input type="number" min="0" max="${it.max}" step="0.5" data-key="${it.key}"
-             aria-label="${it.label}人工評分，滿分 ${it.max}"
-             value="${it.manual != null ? it.manual : ""}"
-             placeholder="${it.manual_only ? "人工" : "自動" + (it.auto ?? "")}">
-      ${it.reasons.length ? `<div class="reasons">${it.reasons.join("；")}</div>` : ""}
-    </div>`).join("");
+  /* 三層：待你評分（只能人工判斷的項目，橘框輸入）→ 系統評分（分數＋進度條，展開看依據與人工調整）。
+     所有輸入仍在 #scorecard 內並保留 data-key，儲存時一併送出。 */
+  const input = (it, extra = "") => `<input type="number" min="0" max="${it.max}" step="0.5" data-key="${it.key}" ${extra}
+             aria-label="${it.label}人工評分，滿分 ${it.max}" value="${it.manual != null ? it.manual : ""}"
+             placeholder="${it.manual_only ? "—" : "自動" + (it.auto ?? "")}">`;
+  const manual = card.items.filter(it => it.manual_only), system = card.items.filter(it => !it.manual_only);
+  el.innerHTML = `
+    ${manual.length ? `<div class="mine-block score-manual"><p class="score-group-title"><strong>待你評分</strong><span>系統無法判斷</span></p>
+      ${manual.map(it => `<label class="score-manual-row"><span>${it.label}</span><span class="score-manual-input">${input(it, 'class="input-mine"')}<span class="muted">/${it.max}</span></span></label>`).join("")}</div>` : ""}
+    <div class="score-system"><p class="score-group-title"><strong>系統評分</strong><span>點選看依據</span></p>
+      ${system.map(it => `<details class="score-item">
+        <summary><span class="score-item-label">${it.label}</span><span class="num score-item-value">${it.effective != null ? it.effective : "—"}<span class="muted">/${it.max}</span></span>
+          <span class="score-bar" aria-hidden="true"><span style="width:${Math.max(0, Math.min(100, (it.effective || 0) / it.max * 100))}%"></span></span></summary>
+        <div class="score-item-body">
+          ${it.reasons.length ? `<p class="reasons">${it.reasons.join("；")}</p>` : '<p class="reasons muted">沒有額外依據。</p>'}
+          <label class="score-override">人工調整（留空＝採用系統分數 ${it.auto ?? "—"}）${input(it)}</label>
+          ${it.key === "governance" ? '<div class="governance-slot" data-governance-slot></div>' : ""}
+        </div>
+      </details>`).join("")}</div>`;
   document.getElementById("score-total").textContent =
     card.complete ? `總分 ${card.total} / 100` : `（${card.total} 分，質化項未評）`;
   document.getElementById("score-verdict").textContent = card.verdict || "產業/競爭力/催化劑需人工評分";
   document.getElementById("verdict-score").textContent =
     card.complete ? `${card.total} / 100` : `${card.total} 分｜質化項未評`;
   if (card.note) document.getElementById("score-note").value = card.note;
+  placeGovernanceChecks();
+}
+
+/* 治理人工查核連結放進「治理與風險」評分項的展開區（搬移節點，id 不變）；評分載入失敗時留在風險區。 */
+function placeGovernanceChecks() {
+  const slot = document.querySelector("#scorecard [data-governance-slot]");
+  const checks = document.getElementById("governance-checks");
+  if (slot && checks && checks.parentElement !== slot) slot.append(checks);
 }
 
 document.getElementById("btn-save-score").addEventListener("click", async () => {
@@ -493,14 +539,56 @@ document.getElementById("btn-save-score").addEventListener("click", async () => 
 async function loadAlerts() {
   const a = await api(`${stockPath}/alerts`);
   document.getElementById("alerts").innerHTML = a.alerts.length
-    ? a.alerts.map(x => `<p class="warn" style="margin:6px 0">⚠ ${x.message}</p>`).join("")
-    : '<p class="muted" style="margin:6px 0">未偵測到量化警訊</p>';
+    ? `<ul class="risk-list">${a.alerts.map(x => `<li><span class="dot mine" aria-hidden="true"></span><span>${escapeHtml(x.message)}</span></li>`).join("")}</ul>`
+    : '<p class="muted risk-none">未偵測到量化警訊</p>';
   const risk = document.getElementById("verdict-risk");
   risk.textContent = a.alerts.length ? `${a.alerts.length} 項量化警訊` : "未偵測到量化警訊";
   risk.classList.toggle("caution", a.alerts.length > 0);
   document.getElementById("checklist").innerHTML = a.checklist.map(c =>
-    `<p style="margin:6px 0"><a href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.item)} <span aria-hidden="true">↗</span><span class="sr-only">（另開視窗）</span></a></p>`).join("");
+    `<p class="checklist-item"><a href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.item)} <span aria-hidden="true">↗</span><span class="sr-only">（另開視窗）</span></a></p>`).join("");
 }
+
+/* ── 指標列（量價）與基本面快照 ──
+   開頁即以 cachedApi 讀取既有的 technical／revenue／financials／valuation／chips 端點一次；
+   各分頁之後重用同一份資料（同一份 rows 供圖表、摘要與數值表），圖表仍在切到分頁時才畫。 */
+function snap(key, k, v, sub) {
+  const set = (part, text) => { const node = document.querySelector(`[data-snap="${key}-${part}"]`); if (node && text != null) node.textContent = text; };
+  set("k", k); set("v", v); set("s", sub);
+}
+async function loadSnapshot() {
+  const settle = (path, fill, key) => cachedApi(`${stockPath}/${path}`).then(fill).catch(() => snap(key, null, "—", "無法載入；可在分頁內重試"));
+  settle("technical", t => {
+    document.getElementById("kpi-offhigh").textContent = fmt.pct(t.off_high_pct);
+    document.getElementById("kpi-volratio").textContent = fmt.num(t.vol_ratio);
+  }, "none");
+  settle("revenue", rows => {
+    const last = rows.at(-1);
+    if (!last) return snap("revenue", "月營收", "—", "尚無月營收資料");
+    snap("revenue", `月營收・${last.ym}`, fmt.yi(last.revenue), `年增 ${fmt.pct(last.yoy)}・累計 ${fmt.pct(last.acc_yoy)}`);
+  }, "revenue");
+  settle("financials", rows => {
+    const last = rows.at(-1);
+    if (!last) { snap("profit", "毛利率", "—", "尚無財報資料"); return snap("health", "自由現金流", "—", "尚無財報資料"); }
+    snap("profit", `毛利率・${last.quarter}`, fmt.pct(last.gross_margin), `營益率 ${fmt.pct(last.op_margin)}・淨利率 ${fmt.pct(last.net_margin)}`);
+    snap("health", `自由現金流・${last.quarter}`, fmt.yi(last.fcf), `負債比 ${fmt.pct(last.debt_ratio)}`);
+  }, "profit");
+  settle("valuation", v => {
+    snap("valuation", "本益比歷史位置", v.pe_percentile != null ? `第 ${fmt.num(v.pe_percentile, 0)} 百分位` : "—",
+      v.pb_percentile != null ? `PB 第 ${fmt.num(v.pb_percentile, 0)} 百分位（自身歷史樣本）` : "歷史樣本不足");
+  }, "valuation");
+  settle("chips", c => {
+    const inst = c.institutional || [], mg = c.margin || [];
+    const slice = inst.slice(-20);
+    const complete = slice.length && slice.every(r => r.total_net != null);
+    snap("chips", `法人近 ${Math.min(inst.length, 20)} 筆`, complete ? fmt.zhang(slice.reduce((sum, r) => sum + r.total_net, 0)) : "資料不足",
+      mg.at(-1) ? `融資餘額 ${fmt.num(mg.at(-1).margin_balance)} 張` : "尚無融資券資料");
+  }, "chips");
+}
+document.getElementById("fundamental-snapshot").addEventListener("click", e => {
+  const cell = e.target.closest("[data-goto]");
+  const tab = cell && document.getElementById(`tab-${cell.dataset.goto}`);
+  if (tab) { selectTab(tab, true); document.querySelector(".stock-chart-area").scrollIntoView({ block: "start", behavior: "smooth" }); }
+});
 
 /* 各區塊獨立載入；失敗時就地說明並提供重試，不留下永遠的「載入中」。 */
 function loadSection(bodyId, verdictId, fn) {
@@ -537,6 +625,7 @@ async function startStock() {
     setStockReady(true);
     state.hidden = true;
     loadTab("kline");
+    loadSnapshot();
     loadSection("narrative", "verdict-evidence", loadNarrative);
     loadSection("scorecard", "verdict-score", loadScore);
     loadSection("alerts", "verdict-risk", loadAlerts);
@@ -551,7 +640,6 @@ async function startStock() {
 }
 document.getElementById("stock-retry").addEventListener("click", startStock);
 document.getElementById("stock-search").addEventListener("click", () => {
-  const search = document.getElementById("global-search");
-  search?.focus(); search?.select();
+  openPalette();
 });
 startStock();

@@ -32,7 +32,7 @@
   }
 
   function notice() {
-    return `<div class="research-notice" role="note"><strong>僅限樣本內參數穩健性研究</strong><span>這不是預測、推薦或最適參數結論；候選區域仍需日後獨立驗證。</span></div>`;
+    return `<div class="research-notice notice" role="note"><strong>僅限樣本內參數穩健性研究</strong><span class="notice-body">這不是預測、推薦或最適參數結論；候選區域仍需日後獨立驗證。</span></div>`;
   }
 
   async function home() {
@@ -41,19 +41,38 @@
       const [catalog, jobs] = await Promise.all([loadCatalog(), api("/api/strategy-lab/optimization/jobs?limit=50")]);
       setRoot(`<header class="lab-page-head"><div><a class="back-link" href="strategy.html">← 策略實驗室</a>
         <h1>參數穩健性</h1><p class="muted">比較參數區域、敏感度與資料品質，不進行單一參數點選拔。</p></div>
-        <a class="btn" href="strategy.html?optimization=new">建立新研究</a></header>${notice()}
-        <section class="card lab-section"><div class="section-head"><div><h2>研究紀錄</h2><p class="muted">依建立時間顯示，不以績效排名。</p></div></div>
+        <a class="btn" href="strategy.html?optimization=new">＋ 建立新研究</a></header>${notice()}
+        <section class="card flush lab-section"><div class="card-head"><h2>研究紀錄</h2><p class="muted">依策略模板分組・每組顯示最新一筆・不以績效排名</p></div>
         ${jobs.length ? jobTable(jobs) : `<div class="empty-state"><h3>尚無參數穩健性研究</h3><p>可從策略結果帶入固定版本，或以模板基準建立。</p></div>`}</section>
         <section class="card lab-section"><h2>以模板基準開始</h2><div class="template-grid compact-grid">${Object.keys(catalog.templates).map(key => `<article class="template-card"><h3>${esc(label(key))}</h3><p class="muted">預設 ${catalog.templates[key].default_grid_size} 個參數點</p><a class="btn ghost" href="strategy.html?optimization=new&template=${encodeURIComponent(key)}">建立研究</a></article>`).join("")}</div></section>`);
     } catch (error) { errorState("參數穩健性研究無法載入", error); }
   }
 
+  /* 依策略模板分組（列表 API 沒有策略 id）：組的順序與組內順序都沿用 API 的建立時間（新→舊），不以績效排序。 */
   function jobTable(jobs) {
-    return `<div class="scroll-x"><table class="data lab-table"><thead><tr><th class="l">策略模板</th><th class="l">狀態</th><th>探索目標</th><th>進度</th><th>建立時間</th><th class="l">動作</th></tr></thead><tbody>${jobs.map(job => `<tr>
-      <td class="l">${esc(label(job.template_key))}</td><td class="l"><span class="status-text status-${esc(job.status)}">${esc(statusLabel(job.status))}</span></td>
-      <td>${esc(label(job.objective))}</td><td>${job.progress.completed + job.progress.failed} / ${job.progress.total}</td><td>${dateTime(job.created_at)}</td>
-      <td class="l"><a href="strategy.html?optimization=${encodeURIComponent(job.id)}">開啟研究</a></td></tr>`).join("")}</tbody></table></div>`;
+    const groups = [];
+    for (const job of jobs) {
+      let group = groups.find(g => g.key === job.template_key);
+      if (!group) groups.push(group = { key: job.template_key, jobs: [] });
+      group.jobs.push(job);
+    }
+    const row = (job, older, i, n) => `<tr class="${older ? "older-row" : "group-lead"}" ${older ? "hidden" : ""}>
+      <td class="l">${older ? `<span class="muted">${esc(label(job.template_key))}</span>` : `<strong>${esc(label(job.template_key))}</strong>`}</td>
+      <td class="l"><span class="status-text status-${esc(job.status)}">${esc(statusLabel(job.status))}</span></td>
+      <td class="l">${esc(label(job.objective))}</td><td>${job.progress.completed + job.progress.failed} / ${job.progress.total}</td><td>${dateTime(job.created_at)}</td>
+      <td class="l">${!older && n > 1 ? `<button type="button" class="ghost small older-toggle" aria-expanded="false" aria-controls="opt-group-${i}">更早紀錄（${n - 1}）<span aria-hidden="true">▾</span></button>` : ""}</td>
+      <td class="l"><a href="strategy.html?optimization=${encodeURIComponent(job.id)}">開啟研究</a></td></tr>`;
+    return `<div class="scroll-x"><table class="data lab-table opt-job-table"><thead><tr><th class="l">策略模板</th><th class="l">狀態</th><th class="l">探索目標</th><th>進度</th><th>建立時間</th><th class="l">更早紀錄</th><th class="l">動作</th></tr></thead>
+      ${groups.map((g, i) => `<tbody id="opt-group-${i}">${g.jobs.map((job, j) => row(job, j > 0, i, g.jobs.length)).join("")}</tbody>`).join("")}</table></div>`;
   }
+  root.addEventListener("click", event => {
+    const button = event.target.closest(".older-toggle");
+    if (!button) return;
+    const open = button.getAttribute("aria-expanded") !== "true";
+    button.setAttribute("aria-expanded", String(open));
+    button.querySelector("span").textContent = open ? "▴" : "▾";
+    document.getElementById(button.getAttribute("aria-controls"))?.querySelectorAll(".older-row").forEach(tr => { tr.hidden = !open; });
+  });
 
   async function createPage(strategyId, sourceRun) {
     loading("準備參數穩健性研究", "載入參數範圍與研究設定。");
@@ -175,8 +194,9 @@
       <h1>${esc(state.strategy?.name || label(job.template_key))}</h1><p class="muted">${job.provenance?.strategy_version_no ? `固定策略 v${esc(job.provenance.strategy_version_no)}` : "未記錄固定策略版本 · 定義以此研究快照為準"}</p></div>
       <div class="head-actions">${job.status === "completed" ? `<a class="btn" href="strategy.html?walkforward=new&source_opt=${encodeURIComponent(job.id)}${state.strategy ? `&id=${state.strategy.id}` : ""}">樣本外驗證（OOS）</a>` : ""}${job.status === "cancelled" || job.status === "failed" ? resumeButton() : ""}<a class="btn ghost" href="strategy.html?optimization=new&template=${encodeURIComponent(job.template_key)}">新研究</a></div>
 <p class="research-period">樣本內（IS）探索 · ${esc(robust.research_window[0])} — ${esc(robust.research_window[1])} · ${esc(statusLabel(job.status))}</p></header>
-      ${notice()}${robustnessSummary(analysis, edge)}${qualitySignals(robust, state.results.rows, edge)}<details class="more research-provenance"><summary>研究來源、期間與完整設定</summary>${researchContext(robust)}<pre class="contract-view">${esc(JSON.stringify(job.provenance, null, 2))}</pre></details>
-      ${surfaceSection()}${sensitivitySection(analysis.axis_sensitivity)}${resultsSection()}`);
+      ${notice()}${robustnessSummary(analysis, edge)}<details class="more research-provenance"><summary>研究來源、期間與完整設定</summary>${researchContext(robust)}<pre class="contract-view">${esc(JSON.stringify(job.provenance, null, 2))}</pre></details>
+      <div class="opt-columns"><div class="opt-main">${surfaceSection()}</div><div class="opt-side">${sensitivitySection(analysis.axis_sensitivity)}${qualitySignals(robust, state.results.rows, edge)}</div></div>${resultsSection()}`);
+    window.setCrumbDetail?.(state.strategy?.name || label(job.template_key));
     StrategyCharts.heatmap("optimization-heatmap", state.surface, pathLabel);
     bindSurfaceControls(); bindSorting(); bindResume();
   }
@@ -193,10 +213,9 @@
   function robustnessSummary(analysis, edge) {
     const p = analysis.plateau, dispersion = analysis.top_set_dispersion?.metrics?.[state.robustness.objective.metric] || {};
     return `<section class="card optimization-section" aria-labelledby="robustness-title"><div class="section-head"><div><h2 id="robustness-title">穩健性摘要</h2><p class="muted">分類是對目前網格相鄰關係的描述，不是穩定最適參數認證。</p></div></div>
-      <div class="robustness-layout"><div class="robustness-label"><span class="robustness-mark" aria-hidden="true"></span><div><span>曲面分類</span><strong>${esc(label(p.label))}</strong></div></div>
-      <dl class="robustness-stats"><div><dt>區域大小</dt><dd>${p.region_size} / ${p.upper_set_size}</dd></div><div><dt>目標值全距</dt><dd>${num(analysis.spread, 4)}</dd></div><div><dt>高值集合離散度</dt><dd>IQR ${num(dispersion.iqr, 4)} · σ ${num(dispersion.std, 4)}</dd></div><div><dt>峰值鄰點落差</dt><dd>${p.peak_drop == null ? "—" : pct(p.peak_drop * 100)}</dd></div></dl></div>
+      <dl class="kpi-strip compact robustness-strip"><div class="kpi"><dt class="k">曲面分類</dt><dd class="v robustness-class">${esc(label(p.label))}</dd></div><div class="kpi"><dt class="k">區域大小</dt><dd class="v">${p.region_size} / ${p.upper_set_size}</dd></div><div class="kpi"><dt class="k">目標值全距</dt><dd class="v">${num(analysis.spread, 4)}</dd></div><div class="kpi"><dt class="k">高值集合離散度</dt><dd class="v">IQR ${num(dispersion.iqr, 4)}</dd><dd class="s">σ ${num(dispersion.std, 4)}</dd></div><div class="kpi"><dt class="k">峰值鄰點落差</dt><dd class="v">${p.peak_drop == null ? "—" : pct(p.peak_drop * 100)}</dd></div></dl>
       <details class="more metric-glossary"><summary>如何讀這些數字</summary><dl><dt>目標值全距</dt><dd>已評估目標值的最大值減最小值，表示整個搜尋網格的差異。</dd><dt>IQR（四分位距）</dt><dd>高值集合中間 50% 數值的範圍，越大表示這批參數結果越分散。</dd><dt>σ（標準差）</dt><dd>高值集合數值偏離平均值的程度；較小也不代表樣本外可靠。</dd><dt>峰值鄰點落差</dt><dd>峰值減去相鄰點中位數，再除以整體全距；高落差表示尖峰較孤立，並非報酬率。</dd></dl></details>
-      ${edge.length ? `<div class="edge-alert" role="alert"><span aria-hidden="true">!</span><div><strong>候選區域位於目前搜尋邊界，可能需要擴大搜尋範圍</strong><p>邊界參數軸：${edge.map(pathLabel).map(esc).join("、")}。即使分類為連續候選區域（plateau），也不表示已找到穩定最適參數。</p></div></div>` : ""}
+      ${edge.length ? `<div class="edge-alert" role="alert"><div><strong>候選區域位於目前搜尋邊界，可能需要擴大搜尋範圍</strong><p>邊界參數軸：${edge.map(pathLabel).map(esc).join("、")}。即使分類為連續候選區域（plateau），也不表示已找到穩定最適參數。</p></div></div>` : ""}
       <details class="more"><summary>分類規則與原因</summary><p class="muted">${esc(p.reasons.join(", "))}</p><pre class="contract-view">${esc(JSON.stringify(analysis.rule, null, 2))}</pre></details></section>`;
   }
 

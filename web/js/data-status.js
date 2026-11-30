@@ -2,7 +2,7 @@
    Used by the dashboard (status + one recommended action) and maintenance.html (all tools). */
 const DATASET_LABELS = {quotes:'每日行情', institutional:'三大法人（個股）', valuations:'本益比／殖利率', market_summary:'大盤摘要'};
 const DATASET_STATES = {current:'已核實', publication_lag:'官方資料落後一交易日', missing:'待補齊', unverified:'尚未核實'};
-const FRESHNESS_LABELS = {fresh:'資料已核實', partial:'部分資料待補齊', stale:'資料待更新', failed:'更新未完成', unknown:'資料狀態待確認', running:'自動更新中'};
+/* FRESHNESS_LABELS 定義在 common.js（側欄資料狀態也使用）。 */
 const REPAIR_DAYS = 30;  // POST /api/admin/repair-light runs market_daily.backfill_history(30)
 
 function retryDescription(retry) {
@@ -55,12 +55,8 @@ function renderFreshness(s, options = {}) {
   const state = running ? 'running' : s.freshness;
   const label = FRESHNESS_LABELS[state] || FRESHNESS_LABELS.unknown;
   const lag = freshnessLag(s);
-  const indicator = el('freshness-indicator');
-  if (indicator) {
-    indicator.dataset.state = state;
-    setText(indicator, label);
-    indicator.setAttribute('aria-label', `${label}，查看更新明細`);
-  }
+  // 側欄資料狀態（.freshness-chip）：日期＋狀態；提醒仍由內容區的 #stale-banner 負責。
+  setFreshnessChip(state, label, s.latest_market_summary_date || s.latest_completed_quote_date);
   setText(el('freshness-summary'), label);
   const asofLag = el('asof-lag');
   if (asofLag) { asofLag.hidden = !lag; setText(asofLag, lag ? `之後 ${lag.text}未納入` : ''); }
@@ -108,12 +104,7 @@ function renderFreshness(s, options = {}) {
 
 function renderFreshnessError(error) {
   const el = id => document.getElementById(id);
-  const indicator = el('freshness-indicator');
-  if (indicator) {
-    indicator.dataset.state = 'unknown';
-    setText(indicator, '更新狀態無法確認');
-    indicator.setAttribute('aria-label', '更新狀態無法確認，查看明細');
-  }
+  setFreshnessChip('unknown', '更新狀態無法確認');
   setText(el('freshness-summary'), '無法確認');
   if (el('stale-banner')) { el('stale-banner').hidden = false; el('stale-banner').dataset.state = 'unknown'; }
   setText(el('stale-title'), '更新狀態無法確認');
