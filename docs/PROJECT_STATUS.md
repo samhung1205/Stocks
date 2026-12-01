@@ -6,7 +6,7 @@ Working-tree baseline through 2026-10-06; instruction/DB-boundary audit on 2026-
 
 個股人工評分摘要維持單行、決策選單與重整維持頁首右側，桌面控制高 34px 且選單依文字自適應寬度，觸控裝置保留 44px。策略實驗室新增使用中／已封存切換與封存入口；兩種研究容器新增受引用／owner／active-job 保護的手動永久刪除。帳號欄位內距加大，表格外框／緊湊標籤保持設計，對其 cramped-padding 誤報僅加入該檔案、該規則的本機例外。
 
-完整測試 512 項通過；研究與排版流程已用合成資料驗證，最終精簡控制新增 23 項瀏覽器檢查全部通過。正式庫已由 SQLite backup API 備份、完整性及壓縮雜湊檢查通過，部署前無活動研究／回補，未刪除既有私人研究。交付與驗證見 [紀錄](history/stock-controls-research-retention-2026-12-01.md)，研究契約見 §19；實際上線狀態以 [部署紀錄](railway-deployment.md) 為準。
+完整測試 512 項通過；研究與排版流程已用合成資料驗證，最終精簡控制新增 23 項瀏覽器檢查全部通過。正式庫已由 SQLite backup API 備份、完整性及壓縮雜湊檢查通過，部署前無活動研究／回補，未刪除既有私人研究。交付與驗證見 [紀錄](history/stock-controls-research-retention-2026-12-01.md)，研究契約見 §19；程式 `1ee913e` 已推送 `ui-v3-polish`，Railway 部署 `5cb81e90-766e-48ca-9a95-1b54082be7b5` 為 SUCCESS；原帳號登入／登出、兩種刪除預覽、前後端檔案指紋及私人表筆數保持一致已核對，詳見 [部署紀錄](railway-deployment.md)。
 
 ## Completed stages (A → L1.1)
 

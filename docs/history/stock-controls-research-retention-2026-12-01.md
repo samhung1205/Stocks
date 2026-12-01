@@ -27,7 +27,7 @@ SQLite 刪除後的空間可供資料庫重用，檔案大小未必立即降低�
 
 ## 上線狀態
 
-本批已獲使用者授權 commit／push `ui-v3-polish` 並部署 Railway。正式部署與 HTTPS 驗證另記錄於 `docs/railway-deployment.md`。
+程式 `1ee913e` 已 commit／push 至 `ui-v3-polish`；Railway 部署 `5cb81e90-766e-48ca-9a95-1b54082be7b5` 為 SUCCESS。原帳號 HTTPS 登入／登出、兩種只讀刪除預覽及前後端指紋通過；schema v7、quick_check=ok、24 個私人表的筆數摘要與部署前一致。未執行正式永久刪除。完整部署證據見 `docs/railway-deployment.md`。
 
 ## 同日跟進：頁首位置與帳號內距
 
