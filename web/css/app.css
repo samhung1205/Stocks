@@ -5,28 +5,28 @@
   color-scheme: light;
 
   /* ---------- 基礎色（新） ---------- */
-  --surface:        #FFFFFF;   /* 卡片、側欄、表單底 */
-  --surface-2:      #F4F6F9;   /* 次層底：表頭、分段控制底、側欄選中項、搜尋框 */
-  --line:           #E4E8EE;   /* 卡片邊框、表格列線、分隔線 */
-  --line-strong:    #D3DAE3;   /* 按鈕、輸入框、下拉選單邊框 */
-  --ink:            #111827;   /* 主文字、主要按鈕底色 */
-  --ink-2:          #5B6472;   /* 次要文字、標籤（對 --canvas 對比 ≥ 5:1） */
+  --surface:        #FDFDFB;   /* 卡片、側欄、表單底 */
+  --surface-2:      #EFEEE9;   /* 次層底：表頭、分段控制底、側欄選中項、搜尋框 */
+  --line:           #E4E2DC;   /* 卡片邊框、表格列線、分隔線 */
+  --line-strong:    #D4D1C9;   /* 按鈕、輸入框、下拉選單邊框 */
+  --ink:            #1B1A18;   /* 主文字、主要按鈕底色 */
+  --ink-2:          #5E5B55;   /* 次要文字、標籤（對 --canvas 對比 ≥ 5:1） */
 
   /* ---------- 語意色（新） ---------- */
   --system:         #1F5FA8;   /* 「系統證據」與連結：量化分數、資料來源、可點連結 */
   --system-tint:    rgba(31,95,168,.08);
-  --mine:           #B83C0A;   /* 「我的決定／需要我注意」：決策階段、待評分、警訊點、儲存計畫 */
-  --mine-tint:      #FCEEE6;
-  --ok:             #17803D;   /* 資料已核實、成功 */
+  --mine:           #8C5A00;   /* 「我的決定／需要我注意」：決策階段、待評分、警訊點、儲存計畫 */
+  --mine-tint:      #F6EEDC;
+  --ok:             #157538;   /* 資料已核實、成功 */
   --ok-tint:        #EAF5EE;
-  --grid:           #E4E8EE;   /* 圖表格線（虛線） */
+  --grid:           #E4E2DC;   /* 圖表格線（虛線） */
 
   /* ---------- 台股慣例：紅漲綠跌 ---------- */
   --price-up:       #C62828;
-  --price-down:     #17803D;
+  --price-down:     #157538;
 
   /* ---------- 既有變數：保留名稱，改數值 ---------- */
-  --canvas:         #F2F4F7;   /* 頁面底色（冷灰，不帶米色） */
+  --canvas:         #F3F2EE;   /* 頁面底色（宣紙灰白：微暖、不帶米黃） */
   --paper:          var(--surface);
   --inset:          var(--surface-2);
   --text-primary:   var(--ink);
@@ -37,8 +37,8 @@
   --action-hover:   #174B86;
   --focus:          #1F5FA8;
   --evidence-primary:   var(--system);
-  --evidence-secondary: #6B7685;
-  --status-neutral: #5B6472;
+  --evidence-secondary: #716E67;
+  --status-neutral: #5E5B55;
   --status-info:    #1F5FA8;
   --status-caution: var(--mine);
   --status-critical:#B42318;
@@ -64,16 +64,16 @@
 
   /* ---------- 陰影：一般區塊一律無陰影，只給浮層 ---------- */
   --shadow-none: none;
-  --shadow-float: 0 0 0 1px rgba(17,24,39,.06), 0 12px 32px rgba(17,24,39,.14);
+  --shadow-float: 0 0 0 1px rgba(27,26,24,.06), 0 12px 32px rgba(27,26,24,.14);
 
   /* ---------- 玻璃：只用於頂部列、⌘K 面板、圖表游標提示 ---------- */
   --glass-bg:      rgba(255,255,255,.66);
   --glass-border:  rgba(255,255,255,.70);
-  --glass-line:    rgba(17,24,39,.08);   /* 玻璃內部分隔線 */
+  --glass-line:    rgba(27,26,24,.08);   /* 玻璃內部分隔線 */
   --glass-blur:    blur(18px) saturate(170%);
-  --bar-bg:        rgba(242,244,247,.72);/* 頂部列（較淡的玻璃） */
+  --bar-bg:        rgba(243,242,238,.72);/* 頂部列（較淡的玻璃） */
   --bar-blur:      blur(14px) saturate(160%);
-  --scrim:         rgba(17,24,39,.16);   /* 指令面板背後的遮罩 */
+  --scrim:         rgba(27,26,24,.16);   /* 指令面板背後的遮罩 */
   --hl:            rgba(31,95,168,.08);  /* 指令面板選中列 */
 
   /* ---------- 字體 ---------- */
@@ -90,56 +90,58 @@
   --ma20:  #B7791F;
   --ma60:  #1F5FA8;
   --ma120: #7B4BC4;
-  --ma240: #8C96A3;
+  --ma240: #908C84;
 
-  /* 墨色／系統色底上的文字（亮色＝白、暗色＝深藍底色） */
+  /* 墨色／系統色底上的文字（亮色＝宣紙白、暗色＝炭黑底色） */
   --on-ink:         var(--surface);
 }
 
-/* ============================ 暗色主題 ============================ */
+/* ============================ 暗色主題 ============================
+   2026-12-02：由深海軍藍改為中性偏暖的炭黑，讓藍色只代表「系統證據」、不與底色混在一起；
+   「我的」改為黃銅色（亮暗同色相），與宣紙灰白亮色主題成套。 */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface: #101B2D; --surface-2: #16233A;
-  --line: #22324A; --line-strong: #2E4160;
-  --ink: #E8EDF4; --ink-2: #93A3B8;
-  --system: #7FB2FF; --system-tint: rgba(127,178,255,.12);
-  --mine: #F5C04A;   --mine-tint: rgba(245,192,74,.14);
-  --ok: #3DD68C;     --ok-tint: rgba(61,214,140,.10);
-  --grid: #1C2B42;
-  --price-up: #FF6B6B; --price-down: #3DD68C;
-  --canvas: #0A1220;
-  --action-hover: #A9CBFF; --focus: #7FB2FF;
-  --evidence-secondary: #8C9BB0; --status-neutral: #93A3B8; --status-info: #7FB2FF;
+  --surface: #1B1B19; --surface-2: #242421;
+  --line: #31302D; --line-strong: #43423E;
+  --ink: #ECEAE5; --ink-2: #A6A39C;
+  --system: #8DB5F2; --system-tint: rgba(141,181,242,.12);
+  --mine: #E0AC4C;   --mine-tint: rgba(224,172,76,.14);
+  --ok: #4CC38A;     --ok-tint: rgba(76,195,138,.10);
+  --grid: #2A2A27;
+  --price-up: #F2736B; --price-down: #4CC38A;
+  --canvas: #131312;
+  --action-hover: #B3CEF7; --focus: #8DB5F2;
+  --evidence-secondary: #97948C; --status-neutral: #A6A39C; --status-info: #8DB5F2;
   --status-critical: #FF7A70;
   --shadow-float: 0 12px 32px rgba(0,0,0,.40);
-  --glass-bg: rgba(20,32,52,.62); --glass-border: rgba(255,255,255,.10); --glass-line: rgba(255,255,255,.08);
+  --glass-bg: rgba(32,32,30,.62); --glass-border: rgba(255,255,255,.10); --glass-line: rgba(255,255,255,.08);
   --glass-blur: blur(18px) saturate(150%);
-  --bar-bg: rgba(10,18,32,.72);
-  --scrim: rgba(0,0,0,.35); --hl: rgba(127,178,255,.12);
-  --ma20: #F5C04A; --ma60: #7FB2FF; --ma120: #C49BFF; --ma240: #7D8DA3;
+  --bar-bg: rgba(19,19,18,.72);
+  --scrim: rgba(0,0,0,.35); --hl: rgba(141,181,242,.12);
+  --ma20: #E0AC4C; --ma60: #8DB5F2; --ma120: #C49BFF; --ma240: #8C8982;
 }
 /* 使用者未手動選擇時，跟隨系統深色模式 */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --surface: #101B2D; --surface-2: #16233A;
-    --line: #22324A; --line-strong: #2E4160;
-    --ink: #E8EDF4; --ink-2: #93A3B8;
-    --system: #7FB2FF; --system-tint: rgba(127,178,255,.12);
-    --mine: #F5C04A;   --mine-tint: rgba(245,192,74,.14);
-    --ok: #3DD68C;     --ok-tint: rgba(61,214,140,.10);
-    --grid: #1C2B42;
-    --price-up: #FF6B6B; --price-down: #3DD68C;
-    --canvas: #0A1220;
-    --action-hover: #A9CBFF; --focus: #7FB2FF;
-    --evidence-secondary: #8C9BB0; --status-neutral: #93A3B8; --status-info: #7FB2FF;
+    --surface: #1B1B19; --surface-2: #242421;
+    --line: #31302D; --line-strong: #43423E;
+    --ink: #ECEAE5; --ink-2: #A6A39C;
+    --system: #8DB5F2; --system-tint: rgba(141,181,242,.12);
+    --mine: #E0AC4C;   --mine-tint: rgba(224,172,76,.14);
+    --ok: #4CC38A;     --ok-tint: rgba(76,195,138,.10);
+    --grid: #2A2A27;
+    --price-up: #F2736B; --price-down: #4CC38A;
+    --canvas: #131312;
+    --action-hover: #B3CEF7; --focus: #8DB5F2;
+    --evidence-secondary: #97948C; --status-neutral: #A6A39C; --status-info: #8DB5F2;
     --status-critical: #FF7A70;
     --shadow-float: 0 12px 32px rgba(0,0,0,.40);
-    --glass-bg: rgba(20,32,52,.62); --glass-border: rgba(255,255,255,.10); --glass-line: rgba(255,255,255,.08);
+    --glass-bg: rgba(32,32,30,.62); --glass-border: rgba(255,255,255,.10); --glass-line: rgba(255,255,255,.08);
     --glass-blur: blur(18px) saturate(150%);
-    --bar-bg: rgba(10,18,32,.72);
-    --scrim: rgba(0,0,0,.35); --hl: rgba(127,178,255,.12);
-    --ma20: #F5C04A; --ma60: #7FB2FF; --ma120: #C49BFF; --ma240: #7D8DA3;
+    --bar-bg: rgba(19,19,18,.72);
+    --scrim: rgba(0,0,0,.35); --hl: rgba(141,181,242,.12);
+    --ma20: #E0AC4C; --ma60: #8DB5F2; --ma120: #C49BFF; --ma240: #8C8982;
   }
 }
 
@@ -2275,3 +2277,81 @@ main.stock-main { max-width: none; padding: 0; }
 /* 側欄仍可捲動，但不顯示捲軸，避免捲軸吃掉寬度讓資料狀態被截斷。 */
 .sidebar { scrollbar-width: none; }
 .sidebar::-webkit-scrollbar { display: none; }
+
+/* ── 2026-12-02：下拉選單與觀察名單分組 ───────────────────────────────
+   下拉選單：支援 customizable select（appearance: base-select，Chromium 135+）的瀏覽器
+   改用同站風格的彈出清單；其餘瀏覽器（Safari、Firefox）維持系統原生清單。
+   仍是原生 <select>：值、change 事件、鍵盤與螢幕閱讀器行為都不變。 */
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 10px; cursor: pointer; }
+  select[hidden] { display: none; }
+  .watch-preview-filters select, .maintenance-job-actions select { display: flex; }
+  select::picker-icon { content: ""; flex: none; width: 10px; height: 10px; background: currentColor; opacity: .7;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 3.5 5 7l3.5-3.5' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 3.5 5 7l3.5-3.5' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: rotate .15s ease; }
+  select:open::picker-icon { rotate: 180deg; }
+  select:open { border-color: var(--focus); box-shadow: 0 0 0 3px var(--system-tint); }
+  ::picker(select) { margin: 4px 0; padding: 4px; min-width: anchor-size(width); max-width: min(560px, calc(100vw - 16px)); max-height: min(360px, 60dvh); overflow-y: auto;
+    border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface); color: var(--ink);
+    box-shadow: var(--shadow-float); font: 14px/1.4 var(--font-sans); }
+  select option { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 6px 10px 6px 8px; border-radius: var(--r-sm);
+    color: var(--ink); font-weight: 400; cursor: pointer; white-space: normal; overflow-wrap: anywhere; }
+  select option::checkmark { content: ""; flex: none; width: 12px; height: 12px; background: var(--system);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.3 4.8 9 10 3' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.3 4.8 9 10 3' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    visibility: hidden; }
+  select option:checked::checkmark { visibility: visible; }
+  select option:checked { font-weight: 700; }
+  select option:hover, select option:focus-visible { background: var(--hl); outline: none; }
+  select option:disabled { color: var(--ink-2); opacity: .6; cursor: not-allowed; background: none; }
+  select optgroup { padding: 4px 0; }
+  select optgroup legend { padding: 4px 10px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+  select.small { padding-right: 8px; }
+  select.small::picker-icon { width: 8px; height: 8px; }
+  /* 決策階段選單：清單中三個階段沿用頁面的階段色。 */
+  .stage-select option { font-size: 13px; }
+  .stage-select option[value="holding"], .stage-select option[value="waiting"] { color: var(--mine); }
+}
+
+/* 觀察名單分組列：上下內距對稱、垂直置中；底色三組統一中性灰，只以階段標籤區分
+   （持有中＝實心橘、等買點＝橘框、研究中＝灰），橘色只留在標籤這一小塊。 */
+.watch-table .group-row th { padding: 10px 14px; vertical-align: middle; background: var(--surface-2); border-top: 1px solid var(--line); line-height: 1.4; }
+.watch-table tbody.watch-group:first-of-type .group-row th { border-top: 0; }
+.watch-table .group-label { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--r-sm); vertical-align: middle;
+  font: 700 14px/1.4 var(--font-sans); letter-spacing: .02em; background: var(--surface); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.watch-table .group-count { display: inline-block; margin-left: 10px; vertical-align: middle; font: 500 12px/1.5 var(--font-mono); color: var(--ink-2); }
+.watch-table tbody[data-tier="holding"] .group-label { background: var(--mine); color: var(--on-ink); box-shadow: none; }
+.watch-table tbody[data-tier="waiting"] .group-label { background: var(--surface); color: var(--mine); box-shadow: inset 0 0 0 1.5px var(--mine); }
+
+/* ── 2026-12-02：財務規劃輸入區、互動列 hover、表頭字級 ─────────────
+   輸入區不再 sticky＋固定高度：卡片的 overflow:hidden 會把較長的步驟（財務狀況、投資組合）裁掉且無法捲動。
+   改為隨頁面自然捲動；切換步驟時由 finance.js revealStep() 把展開的那一步捲到可見處。 */
+.fin-input, .fin-input.card { position: static; top: auto; max-height: none; overflow: visible; }
+.fin-step { scroll-margin-top: 76px; scroll-margin-bottom: 16px; }
+.fin-step-toggle { border-radius: var(--r-md); transition: background-color .12s ease; }
+/* 基礎 button:hover 會把底色換成墨色；開關列改用與其他可點列相同的淡底。 */
+.fin-step-toggle:hover, .fin-step-toggle:focus-visible { background: var(--surface-2); color: var(--ink); }
+.fin-step-toggle:hover .t, .fin-step.active > h2 .fin-step-toggle:hover .t { color: var(--ink); }
+.fin-step.active > h2 .fin-step-toggle { cursor: pointer; }
+.fin-step-toggle::after { content: ""; grid-column: 4; width: 9px; height: 9px; background: var(--ink-2);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 3.5 5 7l3.5-3.5' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 3.5 5 7l3.5-3.5' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: rotate .15s ease; }
+.fin-step-toggle { grid-template-columns: 22px minmax(0, 1fr) auto 9px; }
+.fin-step-toggle[aria-expanded="true"]::after { rotate: 180deg; }
+.fin-step.active.collapsed > .fin-step-body { display: none; }
+.fin-step.active.collapsed { box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+/* 「這一步影響的試算」：放在展開步驟底部，與右側結果目錄同一種小籤樣式。 */
+.fin-input .step-results { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 16px 0 0; padding: 12px 0 0; border-top: 1px dashed var(--line); font-size: 12px; color: var(--ink-2); }
+.fin-input .step-results .step-results-label { flex-basis: 100%; margin-bottom: 2px; font-weight: 500; }
+.fin-input .step-results a, .fin-result-toc a { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 10px;
+  border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface); color: var(--ink);
+  font-size: 13px; font-weight: 500; text-decoration: none; transition: background-color .12s ease, border-color .12s ease; }
+.fin-input .step-results a .num, .fin-result-toc a .num { font: 500 12px/1 var(--font-mono); color: var(--ink-2); }
+.fin-input .step-results a:hover, .fin-result-toc a:hover { background: var(--surface-2); border-color: var(--ink-2); color: var(--ink); text-decoration: none; }
+
+/* 表頭（股票、產業、收盤…）由 12px 提高到 13px，全站資料表共用。 */
+table.data th { font-size: 13px; }
