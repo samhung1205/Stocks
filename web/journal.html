@@ -38,14 +38,17 @@
         <h2 id="risk-title">決定風險，再儲存計畫</h2>
         <p id="price-note" class="muted">助手可帶入最近收盤與有效的均線參考；計畫價格仍由你確認。</p>
         <div class="journal-risk-fields">
+          <div><label for="pl-account_capital">交易本金（元）</label><input type="number" id="pl-account_capital" min="0" step="1000" placeholder="如 1000000"></div>
+          <div><label for="pl-risk_pct">單筆風險（% 本金）</label><input type="number" id="pl-risk_pct" min="0" max="100" step="0.1" placeholder="常見 0.5–2"></div>
           <div><label for="pl-entry_price">計畫進場價（元）</label><input type="number" id="pl-entry_price" min="0" step="0.01"></div>
           <div><label for="pl-stop_price">計畫停損價（元）</label><input type="number" id="pl-stop_price" min="0" step="0.01"></div>
-          <div><label for="pl-q8_max_loss">最多可虧金額（元）</label><input type="number" id="pl-q8_max_loss" min="0" placeholder="由你設定，如 10000"></div>
+          <div><label for="pl-q8_max_loss">最多可虧金額（元）</label><input type="number" id="pl-q8_max_loss" min="0" placeholder="本金 × 單筆風險，可改"></div>
           <div><label for="pl-target_price">目標價（選填）</label><input type="number" id="pl-target_price" min="0" step="0.01"></div>
         </div>
         <div class="journal-position">
           <div class="journal-position-row"><span class="journal-formula">參考部位＝可虧金額 ÷（進場 − 停損）</span><strong class="journal-position-value num" id="pos-shares" aria-hidden="true">— 股</strong></div>
           <div id="pos-suggest" role="status">填入進場價、停損價與最大虧損後，顯示參考部位。</div>
+          <p id="risk-budget" class="journal-small muted" role="status"></p>
         </div>
         <label class="journal-check"><input type="checkbox" id="assistant-reviewed"><span>我已檢視草稿與風險設定；未確認的內容保留為待查證。</span></label>
         <button id="btn-save-plan" class="mine" type="button">儲存研究計畫</button>
@@ -75,6 +78,7 @@
         <button type="button" role="tab" id="jtab-positions" aria-controls="journal-positions" aria-selected="false" tabindex="-1">目前持倉（未實現）</button>
         <button type="button" role="tab" id="jtab-trades" aria-controls="journal-trades" aria-selected="false" tabindex="-1">成交紀錄</button>
         <button type="button" role="tab" id="jtab-performance" aria-controls="journal-perf-panel" aria-selected="false" tabindex="-1">已實現績效</button>
+        <button type="button" role="tab" id="jtab-risk" aria-controls="journal-risk-panel" aria-selected="false" tabindex="-1">風險與紀律</button>
       </div>
       <div class="journal-filter" id="plan-filter-wrap"><label for="plan-status-filter">顯示</label><select id="plan-status-filter"><option value="open">進行中</option><option value="closed">已結案</option><option value="cancelled">已取消</option><option value="all">全部</option></select></div>
     </div>
@@ -88,6 +92,33 @@
     <section id="journal-perf-panel" class="journal-performance" role="tabpanel" aria-labelledby="jtab-performance" tabindex="-1" hidden><h2 id="performance-title" class="sr-only">已實現績效</h2><div id="performance-status"></div><div class="empty" id="journal-perf-empty" hidden><p>尚無可計算的平倉樣本；記錄完整買賣後，這裡才會顯示已實現損益與交易統計。</p></div><div class="kpi-strip" id="journal-performance" hidden>
       <div class="kpi"><span class="k">已實現損益</span><span class="v" id="pf-pnl">—</span></div><div class="kpi"><span class="k">勝率</span><span class="v" id="pf-win">—</span><span class="muted" id="pf-n">—</span></div><div class="kpi"><span class="k">平均賺／平均賠</span><span class="v" id="pf-avg">—</span></div><div class="kpi"><span class="k">盈虧比</span><span class="v" id="pf-factor">—</span></div>
     </div></section>
+    <section id="journal-risk-panel" class="journal-risk-panel" role="tabpanel" aria-labelledby="jtab-risk" tabindex="-1" hidden>
+      <h2 class="sr-only">風險與紀律</h2>
+      <div class="journal-risk-head">
+        <h3>帳戶風險</h3>
+        <div class="journal-risk-capital"><label for="risk-capital">以本金計算（元）</label><input type="number" id="risk-capital" min="0" step="1000" placeholder="如 1000000"><button type="button" class="ghost small" id="btn-risk-capital">重新計算</button></div>
+      </div>
+      <p id="risk-capital-note" class="muted journal-small"></p>
+      <div id="risk-status"></div>
+      <div class="kpi-strip" id="risk-kpis">
+        <div class="kpi"><span class="k">持倉市值／本金</span><span class="v" id="rk-exposure">—</span><span class="muted" id="rk-mv">—</span></div>
+        <div class="kpi"><span class="k">到停損的總風險</span><span class="v" id="rk-heat">—</span><span class="muted" id="rk-risk">—</span></div>
+        <div class="kpi"><span class="k">風險未知的持倉</span><span class="v" id="rk-unknown">—</span><span class="muted">無停損、無報價或已跌破</span></div>
+      </div>
+      <div id="risk-flags"></div>
+      <div class="scroll-x"><table class="data" id="risk-table"><caption class="sr-only">各持倉到停損的風險</caption><thead><tr><th scope="col" class="l">股票</th><th scope="col" class="l">產業</th><th scope="col">市值</th><th scope="col">佔本金</th><th scope="col">停損價</th><th scope="col">到停損風險</th><th scope="col">佔本金</th></tr></thead><tbody></tbody></table></div>
+      <p class="muted journal-small" id="risk-rules"></p>
+      <h3 class="journal-discipline-title">紀律檢查</h3>
+      <div id="discipline-status"></div>
+      <div class="kpi-strip" id="discipline-kpis">
+        <div class="kpi"><span class="k">檢查遵守率</span><span class="v" id="dc-rate">—</span><span class="muted" id="dc-n">—</span></div>
+        <div class="kpi"><span class="k">有計畫的買進</span><span class="v" id="dc-planned">—</span><span class="muted" id="dc-buys">—</span></div>
+      </div>
+      <div id="discipline-by-check"></div>
+      <div id="discipline-plans"></div>
+      <div id="discipline-unplanned"></div>
+      <p class="muted journal-small" id="discipline-rules"></p>
+    </section>
   </section>
 </main>
 <script src="js/common.js"></script>

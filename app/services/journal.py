@@ -3,8 +3,13 @@
 核心紀律（框架第六章）：先決定最多能虧多少，再反推部位大小。
 本機研究助手只整理現有資料與待確認假說；不呼叫外部模型、不替使用者
 宣稱市場共識或個人資訊優勢，也不自動建立計畫或記錄成交。
+
+帳戶風險（risk_overview）與紀律檢查（discipline）都是唯讀計算：交易本金與
+單筆風險比例由使用者輸入、隨計畫保存為快照；無停損或無報價的持倉列為
+「風險未知」，不當成 0。紀律檢查以每日收盤判斷，不含盤中價格。
 """
 import datetime as dt
+from collections import defaultdict
 
 from sqlalchemy import insert
 
@@ -129,12 +134,26 @@ def suggest_position(entry: float, stop: float, max_loss: float) -> dict:
     }
 
 
+def _optional_positive(value, label: str, upper: float | None = None) -> float | None:
+    if value in (None, ""):
+        return None
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{label}必須是數字")
+    if not value > 0 or (upper is not None and value > upper):
+        raise ValueError(f"{label}必須大於 0" + (f" 且不超過 {upper:g}" if upper else ""))
+    return value
+
+
 def create_plan(payload: dict) -> int:
     row = {k: payload.get(k) for k in (
         "stock_id", "horizon", "q1_reason", "q2_growth_from", "q3_market_view",
         "q4_my_edge", "q5_priced_in", "q6_catalyst", "q7_wrong_signal",
         "q8_max_loss", "entry_price", "stop_price", "target_price",
         "position_shares")}
+    row["account_capital"] = _optional_positive(payload.get("account_capital"), "交易本金")
+    row["risk_pct"] = _optional_positive(payload.get("risk_pct"), "單筆風險比例", 100)
     row["created_at"] = dt.datetime.now().isoformat(timespec="seconds")
     row["status"] = "open"
     with engine.begin() as conn:
@@ -183,18 +202,18 @@ def positions() -> list[dict]:
     """目前持倉（平均成本法）＋最新市價未實現損益。"""
     with engine.begin() as conn:
         rows = query_all(conn, """
-            SELECT t.*, s.name FROM trades t
+            SELECT t.*, s.name, s.industry FROM trades t
             LEFT JOIN stocks s ON s.stock_id = t.stock_id
             ORDER BY t.date, t.id""")
-        latest = {r["stock_id"]: r["close"] for r in query_all(conn, """
-            SELECT stock_id, close FROM daily_quotes
+        latest = {r["stock_id"]: r for r in query_all(conn, """
+            SELECT stock_id, close, date FROM daily_quotes
             WHERE (stock_id, date) IN (
                 SELECT stock_id, MAX(date) FROM daily_quotes GROUP BY stock_id)""")}
     pos: dict[str, dict] = {}
     for t in rows:
         p = pos.setdefault(t["stock_id"], {
             "stock_id": t["stock_id"], "name": t.get("name"),
-            "shares": 0.0, "cost": 0.0})
+            "industry": t.get("industry"), "shares": 0.0, "cost": 0.0})
         if t["side"] == "buy":
             p["cost"] += t["shares"] * t["price"] + (t["fee"] or 0)
             p["shares"] += t["shares"]
@@ -208,10 +227,11 @@ def positions() -> list[dict]:
         if p["shares"] <= 0:
             continue
         avg = p["cost"] / p["shares"]
-        last = latest.get(p["stock_id"])
+        quote = latest.get(p["stock_id"]) or {}
+        last = quote.get("close")
         mv = last * p["shares"] if last else None
         out.append({
-            **p, "avg_cost": round(avg, 2), "last": last,
+            **p, "avg_cost": round(avg, 2), "last": last, "last_date": quote.get("date"),
             "market_value": round(mv) if mv else None,
             "unrealized": round(mv - p["cost"]) if mv else None,
             "unrealized_pct": round((mv / p["cost"] - 1) * 100, 2) if mv else None,
@@ -301,3 +321,223 @@ def list_trades() -> list[dict]:
             SELECT t.*, s.name FROM trades t
             LEFT JOIN stocks s ON s.stock_id = t.stock_id
             ORDER BY t.date DESC, t.id DESC LIMIT 200""")
+
+
+# ── 帳戶風險 ────────────────────────────────────────────
+# 參考上限：常見的個人交易紀律，畫面上原樣揭露，只提示不擋單。
+RISK_LIMITS = {
+    "default_risk_pct": 1.0,      # 單筆可虧佔本金
+    "heat_pct": 6.0,              # 所有持倉到停損的總風險佔本金
+    "single_stock_pct": 20.0,     # 單一個股市值佔本金
+    "industry_pct": 40.0,         # 單一產業市值佔本金
+}
+
+
+def latest_risk_setting() -> dict | None:
+    """最近一份有記錄本金的計畫快照，作為下一份計畫的預設值。"""
+    with engine.begin() as conn:
+        return query_one(conn, """
+            SELECT id AS plan_id, account_capital, risk_pct, created_at FROM trade_plans
+            WHERE account_capital IS NOT NULL
+            ORDER BY created_at DESC, id DESC LIMIT 1""")
+
+
+def risk_overview(capital: float | None = None) -> dict:
+    """目前持倉的曝險、到停損的總風險與集中度（唯讀）。
+
+    停損價取該股最近一份「進行中」且有停損價的計畫。沒有停損、沒有報價或
+    收盤已跌破停損的持倉，風險列為未知，不計入總風險也不當成 0。
+    """
+    capital = _optional_positive(capital, "交易本金")
+    setting = latest_risk_setting()
+    source = "request" if capital else ("latest_plan" if setting else None)
+    capital = capital or (setting or {}).get("account_capital")
+    with engine.begin() as conn:
+        stops: dict[str, dict] = {}
+        for plan in query_all(conn, """
+                SELECT id, stock_id, stop_price FROM trade_plans
+                WHERE status = 'open' AND stop_price IS NOT NULL
+                ORDER BY created_at DESC, id DESC"""):
+            stops.setdefault(plan["stock_id"], plan)
+    pct = (lambda v: round(v / capital * 100, 2) if capital and v is not None else None)
+    rows, industries, flags = [], defaultdict(float), []
+    total_mv = total_risk = 0.0
+    unknown = 0
+    for p in positions():
+        plan = stops.get(p["stock_id"])
+        stop, last = (plan or {}).get("stop_price"), p.get("last")
+        if last is None:
+            state, risk = "no_price", None
+        elif stop is None:
+            state, risk = "no_stop", None
+        elif last <= stop:
+            state, risk = "breached", None
+        else:
+            state, risk = "ok", round(p["shares"] * (last - stop))
+        if risk is None:
+            unknown += 1
+        else:
+            total_risk += risk
+        mv = p.get("market_value")
+        if mv is not None:
+            total_mv += mv
+            industries[p.get("industry") or "未分類"] += mv
+        rows.append({
+            "stock_id": p["stock_id"], "name": p.get("name"), "industry": p.get("industry"),
+            "shares": p["shares"], "last": last, "last_date": p.get("last_date"),
+            "market_value": mv, "stop_price": stop, "stop_plan_id": (plan or {}).get("id"),
+            "risk_to_stop": risk, "risk_pct": pct(risk), "weight_pct": pct(mv), "state": state,
+        })
+        if state == "breached":
+            flags.append(f"{p['stock_id']} 最近收盤 {last:g} 已低於計畫停損 {stop:g}")
+        elif state == "no_stop":
+            flags.append(f"{p['stock_id']} 沒有進行中計畫的停損價，風險未知")
+        if capital and mv is not None and mv / capital * 100 > RISK_LIMITS["single_stock_pct"]:
+            flags.append(f"{p['stock_id']} 市值佔本金 {pct(mv)}%，超過參考上限 {RISK_LIMITS['single_stock_pct']:g}%")
+    industry_rows = sorted(({"industry": k, "market_value": round(v), "weight_pct": pct(v)}
+                            for k, v in industries.items()), key=lambda r: -r["market_value"])
+    for r in industry_rows:
+        if r["weight_pct"] is not None and r["weight_pct"] > RISK_LIMITS["industry_pct"]:
+            flags.append(f"{r['industry']} 產業佔本金 {r['weight_pct']}%，超過參考上限 {RISK_LIMITS['industry_pct']:g}%")
+    heat = pct(total_risk) if rows else (0.0 if capital else None)
+    if heat is not None and heat > RISK_LIMITS["heat_pct"]:
+        flags.append(f"到停損的總風險佔本金 {heat}%，超過參考上限 {RISK_LIMITS['heat_pct']:g}%")
+    return {
+        "capital": capital, "capital_source": source,
+        "default_risk_pct": (setting or {}).get("risk_pct") or RISK_LIMITS["default_risk_pct"],
+        "limits": RISK_LIMITS, "positions": rows, "industries": industry_rows,
+        "totals": {"market_value": round(total_mv), "open_risk": round(total_risk),
+                   "open_risk_pct": heat, "exposure_pct": pct(total_mv) if rows else (0.0 if capital else None),
+                   "unknown_risk_count": unknown},
+        "flags": flags,
+    }
+
+
+# ── 紀律檢查 ────────────────────────────────────────────
+DISCIPLINE_RULES = {
+    "entry_tolerance_pct": 2.0,   # 成交均價可高於計畫進場價的容忍度
+    "stop_grace_sessions": 1,     # 收盤跌破停損後，最晚幾個交易日內出場
+    "basis": "每日收盤價（不含盤中價格）",
+}
+CHECK_LABELS = {
+    "stock_match": "成交股票與計畫一致",
+    "plan_first": "先寫計畫再進場",
+    "entry": "沒有追價",
+    "risk": "實際風險不超過計畫可虧金額",
+    "stop": "跌破停損後依計畫出場",
+}
+
+
+def _plan_checks(plan: dict, ts: list[dict], closes: list[dict]) -> list[dict]:
+    checks = []
+
+    def add(key, status, detail):
+        checks.append({"key": key, "label": CHECK_LABELS[key], "status": status, "detail": detail})
+
+    buys = [t for t in ts if t["side"] == "buy"]
+    mismatched = sorted({t["stock_id"] for t in ts if t["stock_id"] != plan["stock_id"]})
+    add("stock_match", "fail" if mismatched else "pass",
+        f"關聯成交含其他股票：{'、'.join(mismatched)}" if mismatched else f"關聯成交皆為 {plan['stock_id']}")
+    ts = [t for t in ts if t["stock_id"] == plan["stock_id"]]
+    buys = [t for t in ts if t["side"] == "buy"]
+    if not buys:
+        return checks
+    first_buy = buys[0]["date"]
+    created = (plan.get("created_at") or "")[:10]
+    if created:
+        add("plan_first", "pass" if created <= first_buy else "fail",
+            f"計畫 {created}，首次買進 {first_buy}")
+    else:
+        add("plan_first", "na", "計畫沒有建立日期")
+    bought = sum(t["shares"] for t in buys)
+    avg_buy = sum(t["shares"] * t["price"] for t in buys) / bought
+    entry, stop, max_loss = plan.get("entry_price"), plan.get("stop_price"), plan.get("q8_max_loss")
+    if entry:
+        diff = (avg_buy / entry - 1) * 100
+        ok = diff <= DISCIPLINE_RULES["entry_tolerance_pct"]
+        add("entry", "pass" if ok else "fail",
+            f"買進均價 {avg_buy:.2f}，計畫進場 {entry:.2f}（{diff:+.1f}%；容忍 +{DISCIPLINE_RULES['entry_tolerance_pct']:g}%）")
+    else:
+        add("entry", "na", "計畫沒有進場價")
+    if stop and max_loss:
+        if avg_buy <= stop:
+            add("risk", "fail", f"買進均價 {avg_buy:.2f} 不高於停損 {stop:.2f}")
+        else:
+            risk = bought * (avg_buy - stop)
+            add("risk", "pass" if risk <= max_loss + 1 else "fail",
+                f"買進 {bought:,.0f} 股 ×（{avg_buy:.2f} − {stop:.2f}）＝ {risk:,.0f} 元；計畫上限 {max_loss:,.0f} 元")
+    else:
+        add("risk", "na", "計畫缺少停損價或可虧金額")
+    if not stop:
+        add("stop", "na", "計畫沒有停損價")
+        return checks
+
+    def held_after(day):
+        return sum(t["shares"] if t["side"] == "buy" else -t["shares"] for t in ts if t["date"] <= day)
+
+    sessions = [c for c in closes if c["date"] >= first_buy and c["close"] is not None]
+    breach = next((i for i, c in enumerate(sessions)
+                   if c["close"] < stop and held_after(c["date"]) > 0), None)
+    if breach is None:
+        add("stop", "na", f"持有期間收盤未跌破停損 {stop:.2f}")
+        return checks
+    grace = DISCIPLINE_RULES["stop_grace_sessions"]
+    day = sessions[breach]["date"]
+    deadline = sessions[breach + grace]["date"] if breach + grace < len(sessions) else None
+    if deadline is None:
+        add("stop", "pending", f"{day} 收盤 {sessions[breach]['close']:g} 跌破停損 {stop:.2f}；"
+            f"出場期限尚未到（{grace} 個交易日內）")
+    else:
+        still = held_after(deadline)
+        add("stop", "fail" if still > 0 else "pass",
+            f"{day} 收盤 {sessions[breach]['close']:g} 跌破停損 {stop:.2f}；"
+            + (f"{deadline} 收盤後仍持有 {still:,.0f} 股" if still > 0 else f"已於 {deadline} 前出場"))
+    return checks
+
+
+def discipline() -> dict:
+    """比對實際成交與原始計畫：先計畫後進場、追價、風險、停損執行（唯讀）。"""
+    with engine.begin() as conn:
+        all_trades = query_all(conn, """
+            SELECT t.*, s.name FROM trades t LEFT JOIN stocks s ON s.stock_id = t.stock_id
+            ORDER BY t.date, t.id""")
+        plans = {p["id"]: p for p in query_all(conn, """
+            SELECT p.*, s.name FROM trade_plans p LEFT JOIN stocks s ON s.stock_id = p.stock_id""")}
+        by_plan: dict[int, list] = defaultdict(list)
+        for t in all_trades:
+            if t["plan_id"] in plans:
+                by_plan[t["plan_id"]].append(t)
+        closes = {}
+        for pid, ts in by_plan.items():
+            sid = plans[pid]["stock_id"]
+            if sid not in closes:
+                closes[sid] = query_all(conn, """SELECT date, close FROM daily_quotes
+                    WHERE stock_id = :s AND date >= :d ORDER BY date""", s=sid, d=ts[0]["date"])
+    out, tally = [], defaultdict(lambda: {"pass": 0, "fail": 0})
+    for pid, ts in sorted(by_plan.items(), key=lambda kv: kv[1][0]["date"], reverse=True):
+        plan = plans[pid]
+        checks = _plan_checks(plan, ts, closes.get(plan["stock_id"], []))
+        for c in checks:
+            if c["status"] in ("pass", "fail"):
+                tally[c["key"]][c["status"]] += 1
+        out.append({"plan_id": pid, "stock_id": plan["stock_id"], "name": plan.get("name"),
+                    "created_at": plan.get("created_at"), "status": plan.get("status"),
+                    "trade_count": len(ts), "checks": checks,
+                    "failed": sum(c["status"] == "fail" for c in checks)})
+    buys = [t for t in all_trades if t["side"] == "buy"]
+    unplanned = [t for t in buys if t["plan_id"] not in plans]
+    passed = sum(v["pass"] for v in tally.values())
+    evaluated = passed + sum(v["fail"] for v in tally.values())
+    return {
+        "rules": DISCIPLINE_RULES,
+        "summary": {
+            "evaluated_checks": evaluated, "passed_checks": passed,
+            "compliance_pct": round(passed / evaluated * 100, 1) if evaluated else None,
+            "buy_trades": len(buys), "planned_buys": len(buys) - len(unplanned),
+            "planned_buy_pct": round((len(buys) - len(unplanned)) / len(buys) * 100, 1) if buys else None,
+            "by_check": [{"key": k, "label": CHECK_LABELS[k], **tally[k]} for k in CHECK_LABELS if k in tally],
+        },
+        "plans": out,
+        "unplanned_buys": [{"id": t["id"], "date": t["date"], "stock_id": t["stock_id"], "name": t.get("name"),
+                            "shares": t["shares"], "price": t["price"]} for t in reversed(unplanned)][:50],
+    }

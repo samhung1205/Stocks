@@ -41,7 +41,10 @@
 
   <div class="dashboard-columns">
     <section class="card dashboard-panel dashboard-market-panel" aria-labelledby="chart-heading">
-      <div class="card-head"><div><h2 id="chart-heading">加權指數走勢</h2><p class="dashboard-chart-period muted">近 60 個交易日 · 收盤指數（點）</p></div></div>
+      <div class="card-head"><div><h2 id="chart-heading">加權指數走勢</h2><p class="dashboard-chart-period muted" id="chart-period">近 3 個月 · 收盤指數（點）</p></div>
+        <div class="seg" id="taiex-range" role="group" aria-label="加權指數顯示區間">
+          <button type="button" data-months="1" aria-pressed="false">1M</button><button type="button" data-months="3" aria-pressed="true">3M</button><button type="button" data-months="6" aria-pressed="false">6M</button><button type="button" data-months="ytd" aria-pressed="false">YTD</button><button type="button" data-months="12" aria-pressed="false">1Y</button>
+        </div></div>
       <div id="chart-state" class="dashboard-empty" role="status"><p id="chart-state-text">正在載入市場資料…</p><a id="chart-maintenance" class="btn ghost" href="maintenance.html" hidden>前往資料維護</a></div>
       <div id="taiex-chart" class="chart" aria-hidden="true" hidden></div>
       <p id="chart-description" class="dashboard-chart-description" hidden></p>
@@ -230,7 +233,28 @@ async function renderDashboard(d) {
   } else if (L) {
     document.getElementById("breadth-total").textContent = `${L.date} 尚無個股報價可計算`;
   }
-  const history = d.history || [];
+  taiexHistory = d.history || [];
+  taiexMissing = d.missing_sessions || [];
+  taiexCalendarFrom = d.calendar_from || null;
+  await renderTaiexRange();
+}
+
+/* 區間切換（1M／3M／6M／YTD／1Y）：以最新資料日往回推日曆月份，只切已載入的 300 筆，不重新抓資料。 */
+const TAIEX_RANGE_LABELS = { "1": "近 1 個月", "3": "近 3 個月", "6": "近 6 個月", ytd: "今年以來", "12": "近 1 年" };
+let taiexHistory = [], taiexMissing = [], taiexCalendarFrom = null, taiexRange = "3";
+function taiexRangeStart(latest, range) {
+  const [y, m, day] = latest.split("-").map(Number);
+  if (range === "ytd") return `${y}-01-01`;
+  const total = y * 12 + (m - 1) - Number(range), year = Math.floor(total / 12), month = total % 12 + 1;
+  const last = new Date(year, month, 0).getDate();
+  return `${year}-${String(month).padStart(2, "0")}-${String(Math.min(day, last)).padStart(2, "0")}`;
+}
+async function renderTaiexRange() {
+  const all = taiexHistory;
+  const latest = all.length ? all[all.length - 1].date : null;
+  const start = latest ? taiexRangeStart(latest, taiexRange) : null;
+  const history = start ? all.filter(r => r.date >= start) : [];
+  document.getElementById("chart-period").textContent = `${TAIEX_RANGE_LABELS[taiexRange]} · 收盤指數（點）`;
   const points = history.filter(r => r.taiex_close != null && Number.isFinite(Number(r.taiex_close)));
   const chart = document.getElementById("taiex-chart");
   const state = document.getElementById("chart-state");
@@ -248,6 +272,21 @@ async function renderDashboard(d) {
       ? `${first.date} 收盤 ${fmt.num(first.taiex_close, 2)} 點，目前僅有 1 筆有效收盤資料。`
       : `${first.date} 至 ${last.date}，共 ${points.length} 筆有效收盤資料。由 ${fmt.num(first.taiex_close, 2)} 點至 ${fmt.num(last.taiex_close, 2)} 點，區間變動 ${fmt.sign(last.taiex_close - first.taiex_close)} 點。`;
     if (points.length !== history.length) description.textContent += ` 另有 ${history.length - points.length} 筆缺少有效指數，詳見歷史數值。`;
+    // 依交易日曆揭露區間內缺少的交易日，而不是默默把線連起來或顯示較短的區間。
+    const missing = taiexMissing.filter(d => d >= start && d <= latest);
+    if (missing.length) {
+      const runs = [];
+      for (const d of missing) {
+        const run = runs[runs.length - 1];
+        // 只合併中間沒有任何既有資料的相鄰缺口，避免把有資料的日子也標成缺漏。
+        const contiguous = run && !history.some(r => r.date > run[1] && r.date < d);
+        if (contiguous) run[1] = d; else runs.push([d, d]);
+      }
+      const text = runs.slice(0, 3).map(([a, b]) => a === b ? a : `${a}～${b}`).join("、") + (runs.length > 3 ? " 等" : "");
+      const user = await window.accountReady;
+      description.textContent += ` 此區間有 ${missing.length} 個交易日缺少大盤資料（${text}），圖上會直接相連${user.role === "admin" ? "；可到資料維護回填歷史補齊" : ""}。`;
+    }
+    if (taiexCalendarFrom && start < taiexCalendarFrom) description.textContent += ` 交易日曆只從 ${taiexCalendarFrom} 起，更早的缺口無法確認。`;
   }
   if (points.length >= 2) {
     drawTaiex(history);
@@ -269,7 +308,7 @@ async function loadDashboard() {
   retry.disabled = true;
   retry.textContent = "正在重新載入…";
   try {
-    const d = await api("/api/market/dashboard");
+    const d = await api("/api/market/dashboard?sessions=300");
     await renderDashboard(d);
     dashboardLoaded = true;
     document.getElementById("market-error").hidden = true;
@@ -317,6 +356,13 @@ async function loadWatchlist() {
 }
 
 document.getElementById("market-retry").addEventListener("click", loadDashboard);
+document.getElementById("taiex-range").addEventListener("click", e => {
+  const button = e.target.closest("button[data-months]");
+  if (!button || button.dataset.months === taiexRange) return;
+  taiexRange = button.dataset.months;
+  e.currentTarget.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+  renderTaiexRange();
+});
 document.getElementById("watch-retry").addEventListener("click", loadWatchlist);
 document.getElementById("watch-search").addEventListener("click", () => openPalette());
 

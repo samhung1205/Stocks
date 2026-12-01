@@ -1,4 +1,5 @@
-"""Transactional SQLite migrations; v7 rebuilds mutable watchlist/scores only.
+"""Transactional SQLite migrations; v7 rebuilds mutable watchlist/scores only;
+v8 adds nullable journal risk-snapshot columns to trade_plans.
 
 BEGIN IMMEDIATE serializes startup/migration writers; schema and ledger commit
 atomically. Existing databases and fresh databases take the same path.
@@ -158,6 +159,14 @@ def migrate(engine):
                 from app.db.ownership import migrate_ownership
                 migrate_ownership(conn)
                 conn.exec_driver_sql("INSERT INTO schema_migrations VALUES(7,datetime('now'))")
+            if not conn.exec_driver_sql('SELECT 1 FROM schema_migrations WHERE version=8').first():
+                # Journal risk snapshot: nullable user inputs on an existing private root.
+                # Ownership column/triggers are unchanged; legacy plans stay NULL (no backfill).
+                have = {r[1] for r in conn.exec_driver_sql('PRAGMA table_info(trade_plans)')}
+                for col in ('account_capital', 'risk_pct'):
+                    if col not in have:
+                        conn.exec_driver_sql(f'ALTER TABLE trade_plans ADD COLUMN {col} FLOAT')
+                conn.exec_driver_sql("INSERT INTO schema_migrations VALUES(8,datetime('now'))")
             for sql in TRIGGERS.values():
                 conn.exec_driver_sql(sql)
             conn.commit()

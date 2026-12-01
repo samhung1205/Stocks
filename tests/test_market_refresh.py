@@ -182,3 +182,29 @@ class MarketRefreshTests(FreshnessTestBase):
         for response in ({'stat':'error'}, {'stat':'ok','date':'20261023','tables':[]}):
             with patch.object(tpex,'get_json',return_value=response):
                 self.assertIsNone(tpex.empty_session_evidence('20261023'))
+
+
+class DashboardRangeTests(FreshnessTestBase):
+    """Dashboard history window and calendar-based gap disclosure (read-only)."""
+
+    def setUp(self):
+        super().setUp()
+        for item in (patch.object(daily, 'engine', self.engine),):
+            item.start()
+            self.patches.append(item)
+
+    def test_history_limit_and_missing_sessions_follow_trading_calendar(self):
+        days = ['2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30']
+        with self.engine.begin() as conn:
+            conn.execute(text('DELETE FROM market_summary'))
+            upsert_many(conn, t.trading_calendar, [{'date': d} for d in days + ['2026-11-02']])
+            upsert_many(conn, t.market_summary, [{'date': d, 'taiex_close': 100 + i, 'total_amount': 1}
+                                                 for i, d in enumerate(days) if d != '2026-10-28'])
+        full = daily.dashboard_data(300)
+        self.assertEqual([r['date'] for r in full['history']], [d for d in days if d != '2026-10-28'])
+        # 2026-11-02 is after the latest summary date, so it is not reported as missing.
+        self.assertEqual(full['missing_sessions'], ['2026-10-28'])
+        self.assertEqual([r['date'] for r in daily.dashboard_data(2)['history']], ['2026-10-29', '2026-10-30'])
+        for bad in (0, 401):
+            with self.assertRaises(ValueError):
+                daily.dashboard_data(bad)
