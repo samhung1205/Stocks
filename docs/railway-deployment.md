@@ -119,6 +119,12 @@
 - 部署後：schema v8、quick_check=ok、`trade_plans` 含兩個新欄位；12 個私人表筆數與部署前相同；HTTPS health 200、登入頁 200、未登入 `/api/journal/risk` 401、日誌頁 303。容器內 8 個改動檔案（前端 4、後端 4）SHA-256 與 commit 一致。本次未進行登入後的瀏覽器驗收。
 - 雲端 `market_summary` 部署時為 170 筆（2026-02-03～2026-12-01），1Y／YTD 區間仍不完整；需由管理員在資料維護執行「回填歷史」400 天。本機 DB 已另行回填。
 
+## 2026-12-02 volume 備份整理
+
+- 使用者授權刪除 4 個未壓縮舊備份：`pre-ui-release-20261023.db`、`pre-accounts-20261014-cloud.db`、`before-accounts-20261014-183217-225727.db`、`pre-freshness-20261030.db`。刪除前逐一比對 SHA-256，皆與已驗證的副本相同（volume 上的 `pre-ui-release-20261023.db.gz` 及本機 `data/backups/` 對應檔）；`before-accounts` 與 `pre-accounts` 位元組相同。
+- volume 使用量由 3.9 GB（85%）降為 1.5 GB（32%），可用 3.1 GB；正式 DB quick_check=ok。保留 4 個壓縮備份（10/23 一個、12/01 三個）與 12/01 測試組合清理的 manifest／receipt／verification。
+- 雲端 `market_summary` 依使用者決定不回填，1Y 由日常更新逐步累積；8/13～9/15 缺口在圖表摘要中揭露。
+
 ## 下一步
 
 1. 之後依線上 `/api/admin/data-freshness`（需登入）、各資料集日期及獨立研究基準核對新交易日；不要把此次 fresh 當作所有歷史期間、所有股票都已完整的保證。9/29、9/30 已有有效收盤資料，但本次沒有重做那段所有資料集的完整性認證。
