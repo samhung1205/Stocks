@@ -1,6 +1,6 @@
 # Railway 部署紀錄
 
-更新：2026-10-31。**首頁觀察名單速覽等高、分頁與篩選已部署；既有邀請制帳號、精簡資料狀態與 v7 資料庫沿用。** 最新前端部署見 2026-10-31 一節；資料修復與核對日期見 2026-10-30 一節。早期 Basic 與較舊資料狀態保留歷史語境。
+更新：2026-12-01。**介面改版 v3（研究卷宗）已部署；既有邀請制帳號、資料庫與 API 沿用。** 最新部署見 2026-12-01 一節；資料修復與核對日期見 2026-10-30 一節。早期 Basic 與較舊資料狀態保留歷史語境。
 
 正式網址：[台股研究平台登入](https://stocks-production-eeb3.up.railway.app/login.html)。原擁有人使用既有帳密登入管理員，朋友由管理員邀請，各自私人資料隔離，沒有公開註冊。
 
@@ -90,6 +90,15 @@
 - 正式 HTTPS：health 200/ok；匿名 watchlist 401；原帳密登入與 admin 身分 200；首頁、CSS、新速覽 JS 回應指紋符合提交；名單讀取 200；登出後 me 401。未輸出私人名單內容或擷取正式私人畫面。
 - 39 項本機合成資料瀏覽器檢查、600 檔壓力版面及四種寬度驗證見 [交付紀錄](history/dashboard-watch-preview-2026-10-31.md)。這次未重新核對市場資料完整性，勿把前端部署成功當成新的 freshness 證據。
 - 同日警訊敘述排版跟進：`3854a27` 已推送，部署 `a8adbd97-f0fe-467d-b1df-5cf7ac7eb9b3` 為 SUCCESS。警訊文字靠左、同列頂端對齊、列表行距／縮排一致，手機警訊不被固定股票欄遮住。15 項本機瀏覽器確認通過；正式 HTML/CSS 指紋、原帳密登入、名單讀取與登出驗證通過。僅 HTML/CSS，沒有變更警訊計算或私人資料。
+
+## 2026-12-01 介面改版 v3
+
+- 程式為 `main` 合併 commit `19b2121`（PR #1，內含 `12ddaa9`、`23e308b`）：只改 `web/` 外觀與版面及文件；`app/`、`tests/`、資料庫 schema 與 API 均無變更，故沒有執行資料庫遷移，也未事先建立正式 DB 備份。
+- 驗證依 [UI 改善紀錄](UI_IMPROVEMENTS.md) 的 v3 一節：本機 `tests.test_accounts` 27 項通過；空白隔離 DB 的完整套件剩既有 Walk Forward API 測試一項錯誤（需要交易日曆），與本次前端變更無關。
+- 沿用既有 CLI 來源、volume 與環境設定，`railway up --service stocks --environment production` 部署 `b722d0f7-de47-4f62-9a38-5d8063f7f136`，Railway 顯示 SUCCESS。啟動紀錄：application startup complete、scheduler started；startup catch-up 回報 `already_fresh`（目標 2026-11-30），這不等於獨立核實所有資料完整。
+- 部署後公開 HTTPS：`/api/health` 200、登入頁 200 且為新版置中卡片、`/css/app.css` 200 且為新版；未登入私人 HTML 轉至登入頁（303）。
+- **未做**：部署前沒有核對正式 DB 是否有 queued/running 的研究工作；部署後也未能讀取正式 DB（本次未取得 Railway SSH 權限）。若重啟時有工作在跑，啟動時的 `recover_interrupted()` 會把它標為 failed（可續跑的類型可在介面續跑）。登入後的瀏覽器驗收由使用者進行。
+- 部署清單另有一筆 2026-11-03 18:12（台北時間）的部署 `2ce0193c-8b04-4cd5-8d88-d79d9c7e1d47`，本文件先前未記錄，內容未核對。
 
 ## 下一步
 

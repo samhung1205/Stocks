@@ -2181,3 +2181,32 @@ main.stock-main { max-width: none; padding: 0; }
   .crumb-detail { overflow: hidden; }
   .crumb-detail strong { overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 }
+/* ── 2026-12-01 使用者回饋：側欄字級、資料狀態單行、內容區放寬 ─────────── */
+:root { --sidebar-w: 256px; --content-max: 1600px; }
+.brand-mark { width: 34px; height: 34px; font-size: 18px; }
+.brand-text b { font-size: 17px; }
+.brand-text span { font-size: 12px; }
+.sidebar-search { min-height: 38px; font-size: 14px; }
+.nav-group-label { font-size: 13px; }
+.nav-item { min-height: 40px; font-size: 15px; }
+.watch-row, .watch-row-chg, .sidebar-watch-head, .sidebar-watch-empty { font-size: 13px; }
+.watch-row-name { font-size: 12px; }
+.account-trigger.btn { font-size: 15px; }
+.avatar { width: 28px; height: 28px; }
+/* 資料狀態維持一行；萬一仍放不下，以省略號截斷，完整文字在 title 與 aria-label。 */
+.freshness-chip { white-space: nowrap; min-width: 0; }
+.freshness-chip { overflow: hidden; text-overflow: ellipsis; display: block; padding-left: 25px; position: relative; }
+.freshness-chip::before { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); }
+.sidebar.collapsed .freshness-chip { padding: 10px 0; }
+.sidebar.collapsed .freshness-chip::before { left: 50%; transform: translate(-50%, -50%); }
+/* 內容區：寬螢幕時放寬到 1600px，左右保留彈性留白；表單類頁面維持較窄的閱讀寬度。 */
+.app-content > main { max-width: var(--content-max); padding: 24px clamp(16px, 2.6vw, 40px) 64px; }
+.app-content > main.account-main, .app-content > main.maintenance-main { max-width: 1240px; }
+.app-content > main.stock-main { max-width: none; padding: 0; }
+.stock-primary { max-width: 1360px; }
+@media (max-width: 760px) { .app-content > main { padding: 20px 16px 56px; } .app-content > main.stock-main { padding: 0; } }
+.freshness-chip { padding-left: 21px; padding-right: 8px; }
+.freshness-chip::before { left: 9px; }
+/* 側欄仍可捲動，但不顯示捲軸，避免捲軸吃掉寬度讓資料狀態被截斷。 */
+.sidebar { scrollbar-width: none; }
+.sidebar::-webkit-scrollbar { display: none; }
