@@ -3,6 +3,7 @@
   const root = document.getElementById("lab-root");
   const state = { templates: [], strategy: null, step: 1, params: {}, backtest: {}, run: {} };
   let builderDirty = false, builderBusy = false;
+  let strategyFilter = qs("archived") === "1" ? "archived" : "active";
   protectUnsaved(() => builderDirty || builderBusy);
   function dirtyBuilder() {
     builderDirty = true;
@@ -151,7 +152,8 @@
     loading("載入策略實驗室", "整理策略與最近回測摘要。");
     try {
       await loadCatalog();
-      const strategies = await api("/api/strategy-lab/strategies");
+      const allStrategies = await api("/api/strategy-lab/strategies?include_archived=true");
+      const strategies = allStrategies.filter(s => Boolean(s.archived) === (strategyFilter === "archived"));
       const runLists = await Promise.all(strategies.map(s =>
         api(`/api/strategy-lab/strategies/${s.id}/runs?limit=5`).catch(() => [])));
       const rows = strategies.map((s, i) => ({ strategy: s, runs: runLists[i] }));
@@ -169,9 +171,13 @@
         <section class="card flush lab-section" aria-labelledby="my-strategies-title">
           <div class="card-head"><h2 id="my-strategies-title">我的策略</h2>
             <p class="muted">已儲存的策略與最新一次回測・不排名</p></div>
+          <div class="research-list-tools"><div class="seg" role="group" aria-label="策略狀態">
+            <button type="button" data-strategy-filter="active" aria-pressed="${strategyFilter === "active"}">使用中（${allStrategies.filter(s => !s.archived).length}）</button>
+            <button type="button" data-strategy-filter="archived" aria-pressed="${strategyFilter === "archived"}">已封存（${allStrategies.filter(s => s.archived).length}）</button></div>
+            ${strategyFilter === "archived" ? '<p class="muted">封存仍保留資料；永久刪除前會檢查引用與刪除範圍。</p>' : ""}</div>
           ${rows.length ? strategyTable(rows) : `<div class="empty-state">
-            <h3>還沒有儲存的策略</h3><p>從下方五個研究模板選一個開始。預設參數是研究起點，不代表最佳組合。</p>
-            <a class="btn" href="#templates">選擇模板</a></div>`}
+            <h3>${strategyFilter === "archived" ? "沒有已封存的策略" : "還沒有儲存的策略"}</h3><p>${strategyFilter === "archived" ? "封存後的策略會顯示在這裡，供日後查閱或檢查是否可永久刪除。" : "從下方五個研究模板選一個開始。預設參數是研究起點，不代表最佳組合。"}</p>
+            ${strategyFilter === "archived" ? "" : '<a class="btn" href="#templates">選擇模板</a>'}</div>`}
         </section>
         <div class="lab-columns">
         <section class="card flush lab-section" aria-labelledby="recent-title">
@@ -185,6 +191,20 @@
           <div class="template-list">${state.templates.map(templateCard).join("")}</div>
         </section>
         </div>`);
+      root.querySelectorAll("[data-strategy-filter]").forEach(button => button.onclick = async () => {
+        strategyFilter = button.dataset.strategyFilter;
+        history.replaceState(null, "", strategyFilter === "archived" ? "strategy.html?archived=1" : "strategy.html");
+        await home();
+        root.querySelector(`[data-strategy-filter="${strategyFilter}"]`)?.focus();
+      });
+      root.querySelectorAll("[data-strategy-archive]").forEach(button => button.onclick = async () => {
+        if (!confirm("封存此策略？歷史版本與研究紀錄會保留，可從「已封存」查閱。")) return;
+        button.disabled = true;
+        try { await api(`/api/strategy-lab/strategies/${button.dataset.strategyArchive}`, { method: "DELETE" }); await home(); }
+        catch (error) { button.disabled = false; toastError(error.message); }
+      });
+      root.querySelectorAll("[data-strategy-delete]").forEach(button => button.onclick = () =>
+        openResearchDeletion({ kind: "strategy", id: Number(button.dataset.strategyDelete), onDeleted: home }));
     } catch (error) { errorState("策略實驗室無法載入", error); }
   }
 
@@ -200,7 +220,7 @@
           <td>${run ? `<span class="status-text status-${esc(run.status)}">${esc(statusLabel(run.status))}</span><br><small>${dateTime(run.finished_at || run.created_at)}</small>` : "—"}</td>
           <td class="signed ${signClass(m.cagr)}">${metric(m.cagr, "pct")}</td><td>${metric(m.sharpe)}</td>
           <td class="${signClass(m.max_drawdown)}">${metric(m.max_drawdown, "pct")}</td>
-          <td class="l"><a href="strategy.html?id=${s.id}&edit=1">設定</a></td></tr>`;
+          <td class="l"><div class="research-row-actions">${s.archived ? `<a href="strategy.html?id=${s.id}">查閱</a><button type="button" class="ghost small research-delete-link" data-strategy-delete="${s.id}" aria-label="永久刪除策略：${esc(s.name)}">永久刪除</button>` : `<a href="strategy.html?id=${s.id}&edit=1">設定</a><button type="button" class="ghost small" data-strategy-archive="${s.id}" aria-label="封存策略：${esc(s.name)}">封存</button>`}</div></td></tr>`;
       }).join("")}</tbody></table></div>`;
   }
 
@@ -236,6 +256,7 @@
     try {
       await loadCatalog();
       state.strategy = strategyId ? await api(`/api/strategy-lab/strategies/${strategyId}`) : null;
+      if (state.strategy?.archived) throw new Error("此策略已封存，請回到已封存清單查閱歷史或檢查永久刪除。");
       const key = state.strategy?.template_key || templateKey || state.templates[0].key;
       const meta = template(key);
       if (!meta) throw new Error("找不到指定模板");
@@ -564,14 +585,14 @@
       <h1>${esc(strategy.name)}</h1><p class="muted">${esc(label(strategy.template_key))} · v${strategy.latest_version.version_no}</p></div></header>
       <div class="card state-card"><div class="state-icon neutral" aria-hidden="true">—</div><h2>還沒有可顯示的結果</h2>
       <p>${latest?.status === "failed" ? `最近一次執行失敗：${esc(latest.error || "未知錯誤")}` : "完成設定並執行回測後，這裡會顯示績效與資料品質。"}</p>
-      <a class="btn" href="strategy.html?id=${strategy.id}&edit=1">設定並執行</a></div>`);
+      ${strategy.archived ? '<a class="btn ghost" href="strategy.html?archived=1">返回已封存清單</a>' : `<a class="btn" href="strategy.html?id=${strategy.id}&edit=1">設定並執行</a>`}</div>`);
   }
 
   function runState(strategy, run) {
     if (run.status === "failed") {
       setRoot(`<header class="lab-page-head compact"><div><a class="back-link" href="strategy.html">← 策略實驗室</a><h1>${esc(strategy.name)}</h1></div></header>
         <div class="card state-card state-error"><div class="state-icon" aria-hidden="true">!</div><h2>回測失敗</h2>
-        <p>${esc((run.error || "未知錯誤").split("\n")[0])}</p><a class="btn" href="strategy.html?id=${strategy.id}&edit=1">返回設定</a></div>`);
+        <p>${esc((run.error || "未知錯誤").split("\n")[0])}</p>${strategy.archived ? '<a class="btn ghost" href="strategy.html?archived=1">返回已封存清單</a>' : `<a class="btn" href="strategy.html?id=${strategy.id}&edit=1">返回設定</a>`}</div>`);
       return;
     }
     setRoot(`<header class="lab-page-head compact"><div><a class="back-link" href="strategy.html">← 策略實驗室</a>
@@ -593,9 +614,9 @@
         <div><dt>比較基準</dt><dd>${esc(label(request.benchmark_id || result.metadata?.benchmark_id))}</dd></div>
         <div><dt>公告模式</dt><dd><span class="pill ${result.publication_mode === "assumed" ? "hold" : "on"}">${esc(modeLabel(result.publication_mode))}</span></dd></div>
         <div><dt>完成時間</dt><dd>${dateTime(result.finished_at)}</dd></div></dl>
-      <div class="head-actions"><a class="btn" href="strategy.html?walkforward=new&id=${strategy.id}&source_run=${result.id}">樣本外驗證（OOS）</a>
+      <div class="head-actions">${strategy.archived ? '<a class="btn ghost" href="strategy.html?archived=1">返回已封存清單</a>' : `<a class="btn" href="strategy.html?walkforward=new&id=${strategy.id}&source_run=${result.id}">樣本外驗證（OOS）</a>
         <a class="btn ghost" href="strategy.html?optimization=new&id=${strategy.id}&source_run=${result.id}">參數穩健性</a>
-        <a class="btn ghost" href="strategy.html?id=${strategy.id}&edit=1">設定</a></div>
+        <a class="btn ghost" href="strategy.html?id=${strategy.id}&edit=1">設定</a>`}</div>
       <details class="research-provenance"><summary>來源與下一步</summary><p>回測 #${esc(result.id)} · 歷史樣本內證據。確認資料品質後，再進行穩健性研究與樣本外驗證。</p></details></header>
       <div class="research-disclosure notice" role="note"><strong>歷史回測 ≠ 未來預測</strong><span class="notice-body">先閱讀資料覆蓋、公告模式與警示，再解讀績效。這些數值尚不是獨立 OOS 證據。</span><a class="notice-link" href="#tab-warnings" data-open-tab="warnings">資料與警示 →</a></div>
       <section class="kpi-grid" aria-label="主要績效指標">

@@ -126,6 +126,8 @@ def create_job(payload: Mapping) -> dict:
                       "objective": objective, "protocol": protocol, "strategy_version_id": prov["strategy_version_id"]})
     folds = folds_plan["folds"]
     with engine.begin() as conn:
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
+        lab._require_existing_version(conn, prov["strategy_id"], prov["strategy_version_id"])
         hit = query_one(conn, "SELECT id,status FROM walkforward_jobs WHERE job_hash=:h AND "
                         "status IN ('queued','running') ORDER BY created_at DESC LIMIT 1", h=job_hash)
         if hit:

@@ -158,6 +158,16 @@ portfolio_lab.py (DB-touching orchestration):
 
 The engine is generic over `component_keys: Sequence[str]` end to end — nothing under `app/services/portfolio/` branches on which strategies are in play. Stage H2 exposes this through `web/portfolio.html` using the existing API listed below. `scripts/h1_portfolio_smoke.py` remains a real-data validation script.
 
+### Explicit archive retirement (2026-12-01)
+
+`app/services/research_cleanup.py` coordinates owner-scoped, explicit retirement across the existing Lab persistence tables (`research-retention/1`, research contracts §19). Ordinary `DELETE /api/strategy-lab/strategies/{strategy_id}` and `DELETE /api/strategy-lab/portfolios/{portfolio_id}` still archive only. For each resource, `GET .../deletion-preview` reports counts and blocking references; `POST .../permanent-delete` requires `confirm_name` and `preview_token`. Active/unarchived resources, protected strategy provenance and Planner pins are rejected (409); missing/other-owner resources return 404, invalid names 400. Existing session/CSRF middleware applies, including for members deleting their own items.
+
+A purge reserves SQLite's writer with `BEGIN IMMEDIATE`, rechecks policy and preview, then deletes only the selected container's children before its parent in one transaction. All private reads use the ownership helpers. The selection's counts are preview scope, not a disk-space estimate. A strategy with optimization, freeze, Walk Forward, portfolio-version or portfolio-run references remains retained; an unreferenced archived strategy can remove its versions and backtest rows. An unreferenced archived portfolio can remove its versions, components and research results, while all source strategies/WF evidence remain. No immutable trigger is modified, no schema migration is introduced, and no scheduled purge or VACUUM runs.
+
+Referencing writers also reserve the writer before committing prepared pins: strategy edits and final backtest/optimization/WF job insertion, portfolio create/update/clone/run/resume, and Planner saves. Job creation rechecks its prepared strategy/version; Planner revalidates prepared pins inside the write reservation. This closes the gap where a second tab could prepare a reference before deletion and write it after the parent had gone. Pure calculation and research contract versions remain unchanged.
+
+`web/js/research-cleanup.js` supplies the shared native confirmation dialog (counts, blockers, typed name, stale-preview retry, disabled submission while pending). The Strategy Lab adds active/archive views and archive actions; both Lab and Portfolio expose permanent deletion only for archived entries. Historical results remain read-only; users can still archive without deletion.
+
 ## 8. Daily refresh, evidence and repair (2026-10-30 source)
 
 `data_freshness.py` remains orchestration only. It writes attempt metadata but all light-market writes still go through `market_daily.update_daily()` or `market_daily.backfill_history()`, under the same `db-writer-<digest>.lock` as the historical task runner. Neither intraday quotes nor research benchmark writes enter this service.

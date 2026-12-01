@@ -228,6 +228,7 @@ def create_portfolio(payload: Mapping) -> dict:
         raise ValueError("name is required")
     now = _now()
     with engine.begin() as conn:
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
         d = validate_definition(conn, payload)
         pid = conn.execute(insert(t.strategy_portfolios).values(
             name=name, description=payload.get("description"), archived=0,
@@ -261,6 +262,7 @@ def update_portfolio(portfolio_id: int, payload: Mapping) -> dict:
     versioned_keys = {"components", "allocation_method", "allocation_config",
                       "no_candidate_policy", "rebalance", "constraints", "execution"}
     with engine.begin() as conn:
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
         row = query_one(conn, "SELECT * FROM strategy_portfolios WHERE id=:i", i=portfolio_id)
         if not row:
             raise LookupError(f"strategy portfolio {portfolio_id} not found")
@@ -322,6 +324,7 @@ def clone_portfolio(portfolio_id: int, payload: Mapping) -> dict:
     if not name:
         raise ValueError("name is required")
     with engine.begin() as conn:
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
         source = query_one(conn, "SELECT * FROM strategy_portfolios WHERE id=:i", i=portfolio_id)
         if not source:
             raise LookupError(f"strategy portfolio {portfolio_id} not found")
@@ -364,6 +367,7 @@ def create_research_run(portfolio_id: int, payload: Mapping) -> dict:
     if start >= end:
         raise ValueError("start must be before end")
     with engine.begin() as conn:
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
         portfolio = query_one(conn, "SELECT * FROM strategy_portfolios WHERE id=:i", i=portfolio_id)
         if not portfolio:
             raise LookupError(f"strategy portfolio {portfolio_id} not found")
@@ -433,6 +437,7 @@ def resume_research_run(run_id: str) -> dict:
     created with (never a silently different definition; editing the portfolio
     afterwards appends a new version and never touches this run's pins)."""
     with engine.begin() as conn:
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
         row = query_one(conn, "SELECT status FROM portfolio_research_runs WHERE id=:i", i=run_id)
         if not row:
             raise LookupError(f"research run {run_id} not found")

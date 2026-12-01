@@ -133,9 +133,74 @@ async function loadHead() {
 }
 
 let watchTier = "";
+let watchSaving = false;
+const stageTrigger = document.getElementById("watch-stage-trigger");
+const stageMenu = document.getElementById("watch-stage-menu");
+function syncWatchStage() {
+  stageTrigger.disabled = !stockReady || watchSaving;
+  stageTrigger.dataset.tier = watchTier;
+  stageTrigger.setAttribute("aria-busy", String(watchSaving));
+  document.getElementById("watch-stage-value").textContent = watchSaving ? "儲存中…" :
+    ({ research: "研究中", waiting: "等買點", holding: "持有中" }[watchTier] || "加入觀察名單");
+  stageMenu.querySelectorAll("[data-stage]").forEach(button => {
+    if (button.dataset.stage === "__remove__") button.disabled = !watchTier;
+    else button.setAttribute("aria-checked", String(button.dataset.stage === watchTier));
+  });
+}
+function positionStageMenu() {
+  if (!stageMenu.matches(":popover-open")) return;
+  const rect = stageTrigger.getBoundingClientRect();
+  const height = stageMenu.offsetHeight;
+  stageMenu.style.left = `${Math.max(12, Math.min(rect.right - stageMenu.offsetWidth, innerWidth - stageMenu.offsetWidth - 12))}px`;
+  stageMenu.style.top = `${rect.bottom + height + 8 <= innerHeight ? rect.bottom + 8 : Math.max(12, rect.top - height - 8)}px`;
+}
+stageMenu.addEventListener("toggle", e => {
+  const open = e.newState === "open";
+  stageTrigger.setAttribute("aria-expanded", String(open));
+  if (open) positionStageMenu();
+});
+function openStageMenu() {
+  stageMenu.showPopover();
+  stageTrigger.setAttribute("aria-expanded", "true");
+  positionStageMenu();
+  (stageMenu.querySelector('[aria-checked="true"]') || stageMenu.querySelector("button")).focus();
+}
+stageTrigger.addEventListener("click", e => {
+  e.preventDefault();
+  if (stageTrigger.disabled) return;
+  if (stageMenu.matches(":popover-open")) stageMenu.hidePopover();
+  else openStageMenu();
+});
+stageTrigger.addEventListener("keydown", e => {
+  if (["ArrowDown", "ArrowUp"].includes(e.key) && !stageTrigger.disabled) {
+    e.preventDefault(); openStageMenu();
+  }
+});
+stageMenu.addEventListener("keydown", e => {
+  if (e.key === "Tab") { stageMenu.hidePopover(); return; }
+  const buttons = [...stageMenu.querySelectorAll("button:not(:disabled)")];
+  if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+  e.preventDefault();
+  const index = buttons.indexOf(document.activeElement);
+  const next = e.key === "Home" ? 0 : e.key === "End" ? buttons.length - 1 :
+    (index + (e.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
+  buttons[next].focus();
+});
+stageMenu.addEventListener("click", e => {
+  const button = e.target.closest("[data-stage]");
+  if (!button || button.disabled || watchSaving) return;
+  stageMenu.hidePopover(); stageTrigger.focus();
+  const select = document.getElementById("watch-tier");
+  select.value = button.dataset.stage;
+  select.dispatchEvent(new Event("change"));
+});
+window.addEventListener("resize", positionStageMenu);
+document.addEventListener("scroll", positionStageMenu, true);
 document.getElementById("watch-tier").addEventListener("change", async e => {
   const v = e.target.value;
-  if (!stockReady || !v) return;
+  if (!stockReady || !v || watchSaving) return;
+  const returnFocus = document.activeElement === stageTrigger;
+  watchSaving = true; syncWatchStage();
   try {
     if (v === "__remove__") {
       await api(`/api/watchlist/${SID}`, { method: "DELETE" });
@@ -148,17 +213,19 @@ document.getElementById("watch-tier").addEventListener("change", async e => {
     }
   } catch (err) { toastError("觀察名單未更新：" + err.message); }
   e.target.value = watchTier;
+  watchSaving = false; syncWatchStage();
+  if (returnFocus && document.activeElement === document.body) stageTrigger.focus();
 });
 
 document.getElementById("btn-refresh").addEventListener("click", async e => {
   if (!stockReady) return;
   const button = e.currentTarget;
-  button.disabled = true; button.setAttribute("aria-label", "抓取中…"); button.title = "抓取中…";
+  button.disabled = true; button.setAttribute("aria-busy", "true"); button.setAttribute("aria-label", "抓取中…"); button.title = "抓取中…";
   try {
     await api(`${stockPath}/deep`, {method: 'POST', body: {}});
     toast("資料已更新，重新載入頁面");
     location.reload();
-  } catch (err) { toastError("資料未更新：" + err.message); button.disabled = false; button.setAttribute("aria-label", "重新抓取資料"); button.title = "重新抓取此股的深度資料（管理員）"; }
+  } catch (err) { toastError("資料未更新：" + err.message); button.disabled = false; button.setAttribute("aria-busy", "false"); button.setAttribute("aria-label", "重新抓取資料"); button.title = "重新抓取此股的深度資料（管理員）"; }
 });
 
 document.getElementById("btn-live").addEventListener("click", async e => {
@@ -608,6 +675,7 @@ function setStockReady(ready) {
   stockReady = ready;
   document.getElementById("stock-content").hidden = !ready;
   document.getElementById("watch-tier").disabled = !ready;
+  syncWatchStage();
   document.getElementById("btn-refresh").disabled = !ready;
 }
 async function startStock() {

@@ -221,6 +221,7 @@ def get_strategy(strategy_id: int, conn=None) -> dict:
 def update_strategy(strategy_id: int, payload: Mapping) -> dict:
     """Rename/describe in place; a changed definition appends a NEW version."""
     with engine.begin() as conn:
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
         row = query_one(conn, "SELECT * FROM strategies WHERE id=:i", i=strategy_id)
         if not row:
             raise LookupError(f"strategy {strategy_id} not found")
@@ -257,6 +258,18 @@ def archive_strategy(strategy_id: int) -> dict:
         conn.execute(update(t.strategies).where(t.strategies.c.id == strategy_id)
                      .values(archived=1, updated_at=_now()))
         return get_strategy(strategy_id, conn)
+
+
+def _require_existing_version(conn, strategy_id, version_id):
+    """Recheck prepared provenance under SQLite's writer reservation.
+
+    Preparation can precede a write transaction; a concurrent purge must not
+    leave a queued job pointing at a retired version. Legacy standalone jobs
+    have no strategy pin.
+    """
+    if strategy_id is not None and not query_one(conn, "SELECT 1 x FROM strategy_versions v "
+            "JOIN strategies s ON s.id=v.strategy_id WHERE s.id=:s AND v.id=:v", s=strategy_id, v=version_id):
+        raise RuntimeError("來源策略或版本已刪除，請重新載入後再執行。")
 
 
 def list_versions(strategy_id: int) -> list[dict]:
@@ -449,6 +462,8 @@ def create_run(strategy_id: int, payload: Mapping) -> dict:
 
     run_id = uuid.uuid4().hex
     with engine.begin() as conn:
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
+        _require_existing_version(conn, strategy_id, version["id"])
         conn.execute(insert(t.backtest_runs).values(
             id=run_id, strategy_id=strategy_id, version_id=version["id"], status="queued",
             config_hash=config_hash, request_json=_dumps(request),

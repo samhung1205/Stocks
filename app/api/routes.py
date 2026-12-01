@@ -446,6 +446,7 @@ def data_universe(as_of: str, min_avg_amount: float = config.BACKFILL_MIN_AVG_AM
 
 # ── Strategy Lab（Stage D1；邏輯全在 services/strategy_lab.py）──────────
 from app.services import strategy_lab as lab
+from app.services import research_cleanup
 
 
 def _lab(fn, *args, **kwargs):
@@ -512,6 +513,16 @@ def lab_update_strategy(strategy_id: int, payload: dict):
 @router.delete('/strategy-lab/strategies/{strategy_id}')
 def lab_archive_strategy(strategy_id: int):
     return _lab(lab.archive_strategy, strategy_id)
+
+
+@router.get('/strategy-lab/strategies/{strategy_id}/deletion-preview')
+def lab_deletion_preview(strategy_id: int):
+    return _lab(research_cleanup.deletion_preview, 'strategy', strategy_id)
+
+
+@router.post('/strategy-lab/strategies/{strategy_id}/permanent-delete')
+def lab_permanent_delete(strategy_id: int, payload: dict):
+    return _lab(research_cleanup.permanently_delete, 'strategy', strategy_id, payload)
 
 
 @router.get('/strategy-lab/strategies/{strategy_id}/versions')
@@ -748,6 +759,16 @@ def portfolio_update(portfolio_id: int, payload: dict):
 @router.delete('/strategy-lab/portfolios/{portfolio_id}')
 def portfolio_archive(portfolio_id: int):
     return _lab(plab.archive_portfolio, portfolio_id)
+
+
+@router.get('/strategy-lab/portfolios/{portfolio_id}/deletion-preview')
+def portfolio_deletion_preview(portfolio_id: int):
+    return _lab(research_cleanup.deletion_preview, 'portfolio', portfolio_id)
+
+
+@router.post('/strategy-lab/portfolios/{portfolio_id}/permanent-delete')
+def portfolio_permanent_delete(portfolio_id: int, payload: dict):
+    return _lab(research_cleanup.permanently_delete, 'portfolio', portfolio_id, payload)
 
 
 @router.post('/strategy-lab/portfolios/{portfolio_id}/clone')

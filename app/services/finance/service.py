@@ -208,13 +208,20 @@ def save_profile(payload: dict) -> dict:
     row["risk_type"] = risk.score(payload.get("risk_answers"))["type"]
 
     # 驗證/唯讀查詢（可能打 DB 讀 Strategy Portfolio 的版本/研究結果）全部在開交易之前
-    # 做完，profile 的寫入 transaction 只做單純的 INSERT/UPSERT，兩者不交疊。
+    # 做完；寫入時只重查 pin 是否仍存在，防止另一分頁剛好永久刪除來源。
     targets_in = [t for t in payload.get("targets", [])
                   if t.get("stock_id") or t.get("source_type") == "strategy_portfolio"]
     prepared_targets = [_prepare_target(t) for t in targets_in]
 
     pid = payload.get("id")
     with engine.begin() as conn:
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
+        # A portfolio may have been retired since preparation. Revalidate pins
+        # under the writer reservation before writing a profile or its targets.
+        for target in prepared_targets:
+            if target["source_type"] == "strategy_portfolio":
+                portfolio_source.validate_pin(target["strategy_portfolio_id"],
+                                              target["portfolio_version_id"], target["research_run_id"])
         if pid:
             if not query_one(conn, 'SELECT id FROM finance_profiles WHERE id=:i', i=int(pid)):
                 raise LookupError('找不到情境')
