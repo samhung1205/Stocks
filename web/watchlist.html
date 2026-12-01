@@ -100,7 +100,7 @@ async function load(focusSid = null) {
       ${TIERS.map(([tier, label]) => {
         const rows = allRows.filter(r => r.tier === tier);
         return `<tbody class="watch-group" data-tier="${tier}">
-          <tr class="group-row"><th scope="rowgroup" colspan="11" class="l">${label}<span class="muted num"> ${rows.length} 檔</span></th></tr>
+          <tr class="group-row"><th scope="rowgroup" colspan="11" class="l"><span class="group-label">${label}</span><span class="group-count num">${rows.length} 檔</span></th></tr>
           ${rows.length ? rows.map(row).join("") : `<tr class="watch-tier-empty"><td colspan="11" class="l">此階段目前沒有標的。<a href="screener.html">尋找研究候選 →</a></td></tr>`}
         </tbody>`;
       }).join("")}

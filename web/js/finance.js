@@ -124,7 +124,13 @@ function renderSteps() {
     [...section.children].filter(c => c !== h2).forEach(c => body.append(c));
     section.append(body);
     h2.innerHTML = `<button type="button" class="fin-step-toggle" data-go="${n}" aria-controls="${body.id}" aria-expanded="false"><span class="n num">${n}</span><span class="t">${labels[n - 1]}</span><span class="fin-step-state" data-step-state="${n}">待填</span></button>`;
-    h2.querySelector("button").addEventListener("click", () => goStep(n));
+    /* 點目前展開的那一步＝收合／再展開（只影響顯示，step 不變）；點其他步＝切換並把該步捲到可見處。 */
+    h2.querySelector("button").addEventListener("click", e => {
+      if (n === step) {
+        const collapsed = section.classList.toggle("collapsed");
+        e.currentTarget.setAttribute("aria-expanded", String(!collapsed));
+      } else { goStep(n); revealStep(); }
+    });
   });
   document.querySelector(".fin-input").addEventListener("input", updateStepStates);
   document.querySelector(".fin-input").addEventListener("change", updateStepStates);
@@ -146,8 +152,10 @@ function updateStepStates() {
 
 function goStep(n) {
   step = Math.max(1, Math.min(MAX_STEP, n));
-  document.querySelectorAll(".fin-step").forEach(el =>
-    el.classList.toggle("active", Number(el.dataset.step) === step));
+  document.querySelectorAll(".fin-step").forEach(el => {
+    el.classList.toggle("active", Number(el.dataset.step) === step);
+    el.classList.remove("collapsed");
+  });
   $("steps").querySelectorAll("button").forEach(b =>
     { const active = Number(b.dataset.go) === step; b.classList.toggle("active", active); b.setAttribute("aria-current", active ? "step" : "false"); });
   document.querySelectorAll(".fin-step-toggle").forEach(b =>
@@ -157,7 +165,20 @@ function goStep(n) {
   $("btn-next").disabled = step === MAX_STEP;
   const resultMap = [[0,4],[0,1],[1,3],[2,7],[2,3,7,9],[4,5,6],[8]];
   const names = ["財務安全","每月投資能力","建議配置","投入金額","複利模擬","本金與收益","報酬情境","風險分析","退休試算","再平衡"];
-  $("step-results").innerHTML = `對應試算：${resultMap[step-1].map(i => `<a href="#finance-result-${i}">${names[i]}</a>`).join(" · ")}`;
+  /* 「這一步影響的試算」放在展開步驟的內容最下方，樣式與右側結果目錄相同。 */
+  const results = $("step-results");
+  results.innerHTML = `<span class="step-results-label">這一步影響的試算</span>${resultMap[step-1].map(i => `<a href="#finance-result-${i}"><span class="num">${i + 1}</span>${names[i]}</a>`).join("")}`;
+  document.querySelector(`.fin-step[data-step="${step}"] > .fin-step-body`)?.append(results);
+}
+
+/* 切換步驟後，把展開的那一步捲到可見處（上方收合造成位移時尤其需要）；初次載入不捲動。 */
+function revealStep() {
+  const section = document.querySelector(".fin-step.active"), head = section?.querySelector(":scope > h2");
+  if (!head) return;
+  const top = head.getBoundingClientRect().top, bar = document.querySelector(".topbar")?.getBoundingClientRect().bottom || 0;
+  if (top >= bar + 8 && top <= innerHeight * 0.6) return;   // 標題已在畫面上半部，不必捲動
+  section.style.scrollMarginTop = `${Math.round(bar + 12)}px`;
+  section.scrollIntoView({block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
 }
 
 function renderQuestions() {
@@ -882,8 +903,8 @@ async function boot() {
 }
 
 /* ── 事件 ────────────────────────────────────────────── */
-$("btn-prev").addEventListener("click", () => goStep(step - 1));
-$("btn-next").addEventListener("click", () => goStep(step + 1));
+$("btn-prev").addEventListener("click", () => { goStep(step - 1); revealStep(); });
+$("btn-next").addEventListener("click", () => { goStep(step + 1); revealStep(); });
 
 $("profile-sel").addEventListener("change", e => {
   if (profileBusy || !mayLeavePlanner("目前情境有未儲存修改。確定捨棄並切換情境？")) {
