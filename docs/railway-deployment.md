@@ -98,6 +98,7 @@
 - 沿用既有 CLI 來源、volume 與環境設定，`railway up --service stocks --environment production` 部署 `b722d0f7-de47-4f62-9a38-5d8063f7f136`，Railway 顯示 SUCCESS。啟動紀錄：application startup complete、scheduler started；startup catch-up 回報 `already_fresh`（目標 2026-11-30），這不等於獨立核實所有資料完整。
 - 部署後公開 HTTPS：`/api/health` 200、登入頁 200 且為新版置中卡片、`/css/app.css` 200 且為新版；未登入私人 HTML 轉至登入頁（303）。
 - **未做**：部署前沒有核對正式 DB 是否有 queued/running 的研究工作；部署後也未能讀取正式 DB（本次未取得 Railway SSH 權限）。若重啟時有工作在跑，啟動時的 `recover_interrupted()` 會把它標為 failed（可續跑的類型可在介面續跑）。登入後的瀏覽器驗收由使用者進行。
+- 同日 13:21（台北時間）再部署 `f4861e85-3589-4629-bda0-d32329f46831`（SUCCESS），程式為分支 `ui-v3-polish` commit `ec5144b`，部署時尚未合併到 `main`：登入卡片放大、側欄字級加大且資料狀態維持一行、內容區放寬到 1600px，同樣只改 `web/` 樣式。部署後 `/api/health` 200、登入頁 200、未登入私人 HTML 303，正式 `app.css`／`account.css` 為新版；啟動紀錄正常，catch-up `already_fresh`。部署前同樣未能核對正式 DB 的 queued/running 研究工作。
 - 部署清單另有一筆 2026-11-03 18:12（台北時間）的部署 `2ce0193c-8b04-4cd5-8d88-d79d9c7e1d47`，本文件先前未記錄，內容未核對。
 
 ## 下一步
