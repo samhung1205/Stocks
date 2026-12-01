@@ -119,6 +119,13 @@
 - 部署後：schema v8、quick_check=ok、`trade_plans` 含兩個新欄位；12 個私人表筆數與部署前相同；HTTPS health 200、登入頁 200、未登入 `/api/journal/risk` 401、日誌頁 303。容器內 8 個改動檔案（前端 4、後端 4）SHA-256 與 commit 一致。本次未進行登入後的瀏覽器驗收。
 - 雲端 `market_summary` 部署時為 170 筆（2026-02-03～2026-12-01），1Y／YTD 區間仍不完整；需由管理員在資料維護執行「回填歷史」400 天。本機 DB 已另行回填。
 
+## 2026-12-02 介面 v3 調整（配色、下拉選單、財務規劃輸入區）
+
+- 來源：PR #5 合併後的 `main`（merge commit `7f2b016`，內含 `a4f8456`）。只改前端外觀與財務規劃輸入區的顯示行為；API、DB schema（仍為 v8）、研究邏輯不變。`tests.test_accounts` 通過。
+- `railway up --service stocks --environment production --ci` 部署 **`b9158308-86cb-4402-95d9-32095a48ebd0`** 為 **SUCCESS**（2026-12-02 02:10 台北時間）；沿用既有服務、單 replica/worker、`/data` 與環境設定。
+- 部署後：HTTPS `/api/health` 200；公開的 `/css/app.css` 已含新配色與下拉選單規則。
+- 未做：部署前未唯讀核對正式 DB 是否有 queued/running 研究工作，未建立部署前備份（本次無 migration），也未進行登入後的瀏覽器驗收。
+
 ## 2026-12-02 volume 備份整理
 
 - 使用者授權刪除 4 個未壓縮舊備份：`pre-ui-release-20261023.db`、`pre-accounts-20261014-cloud.db`、`before-accounts-20261014-183217-225727.db`、`pre-freshness-20261030.db`。刪除前逐一比對 SHA-256，皆與已驗證的副本相同（volume 上的 `pre-ui-release-20261023.db.gz` 及本機 `data/backups/` 對應檔）；`before-accounts` 與 `pre-accounts` 位元組相同。
