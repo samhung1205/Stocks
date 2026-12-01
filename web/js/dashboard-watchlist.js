@@ -33,7 +33,9 @@
     // Filters and paging only earn their space once the list is longer than one page.
     const paged = rows.length > PAGE_SIZE;
     renderTally();
-    el('watch-filters').hidden = !paged;
+    renderSeg();
+    // 階段分段控制與產業下拉在有股票時就顯示；分頁列只在超過一頁時出現。
+    el('watch-filters').hidden = !rows.length;
     el('watch-empty').hidden = !!rows.length;
     el('watch-filter-empty').hidden = !rows.length || !!filtered.length;
     el('watch-preview-region').hidden = !shown.length;
@@ -45,13 +47,13 @@
       const alerts = row.alerts || [];
       const url = `stock.html?id=${encodeURIComponent(row.stock_id)}`;
       const alert = alerts.length ? `<a class="watch-alert" href="${url}#stock-risk" aria-label="查看 ${escapeHtml(row.name)} 的 ${alerts.length} 項警訊">
-            <span class="badge warn">警訊 ${alerts.length}</span><span class="watch-alert-text">${escapeHtml(alerts[0].message)}${alerts.length > 1 ? `（另 ${alerts.length - 1} 項）` : ''}</span></a>` : '';
+            <span class="dot mine" aria-hidden="true"></span><span class="watch-alert-count">${alerts.length} 項</span><span class="watch-alert-text">${escapeHtml(alerts[0].message)}${alerts.length > 1 ? `（另 ${alerts.length - 1} 項）` : ''}</span></a>` : '';
       // The same alert renders in a column on wide screens and as a sub-row on phones; CSS
       // display:none removes the other copy from the accessibility tree and tab order.
       const alertRow = alert ? `<tr class="watch-alert-row"><td colspan="6" class="l">${alert}</td></tr>` : '';
       return `<tbody class="watch-item"><tr>
         <td class="l"><a href="${url}"><span class="watch-stock-id">${escapeHtml(row.stock_id)}</span><span class="watch-stock-name">${escapeHtml(row.name)}</span></a></td>
-        <td class="l"><span class="badge tier" data-tier="${escapeHtml(row.tier)}">${escapeHtml(tierLabels[row.tier] || row.tier || '未分級')}</span></td>
+        <td class="l"><span class="tag tier" data-tier="${escapeHtml(row.tier)}">${escapeHtml(tierLabels[row.tier] || row.tier || '未分級')}</span></td>
         <td>${fmt.num(row.close)}<small class="watch-quote-date muted">${escapeHtml(row.qdate || '日期未知')}</small></td>
         <td class="watch-detail ${fmt.cls(row.change)}">${fmt.sign(row.change)}</td>
         <td class="watch-detail">${fmt.num(row.pe, 1)}</td>
@@ -65,6 +67,50 @@
     el('watch-prev').disabled = page <= 1;
     el('watch-next').disabled = page >= pages;
     el('watch-preview-region').scrollTop = 0;
+  }
+
+  /* 分段控制只是 #watch-tier 的另一個操作面：點擊時設定下拉值並沿用同一個 change 流程。 */
+  function renderSeg() {
+    const seg = el('watch-seg');
+    seg.hidden = !rows.length;
+    if (!rows.length) return;
+    const options = [['all', '全部', rows.length], ...tiers.map(([key, label]) => [key, label, rows.filter(row => row.tier === key).length])];
+    seg.replaceChildren(...options.map(([key, label, n]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.tier = key;
+      button.setAttribute('aria-pressed', String(tier.value === key));
+      button.innerHTML = `${label} <span class="num"></span>`;
+      button.querySelector('.num').textContent = n;
+      button.disabled = key !== 'all' && !n;
+      return button;
+    }));
+  }
+  el('watch-seg').addEventListener('click', event => {
+    const button = event.target.closest('button[data-tier]');
+    if (!button || tier.value === button.dataset.tier) return;
+    tier.value = button.dataset.tier;
+    tier.dispatchEvent(new Event('change'));
+    el('watch-seg').querySelector(`[data-tier="${button.dataset.tier}"]`)?.focus();
+  });
+
+  /* 今日待看：有財報警訊的觀察名單股票（持有中優先），每則一張小卡；資料來自同一份 /api/watchlist。 */
+  function renderToday() {
+    const list = el('today-list'), count = el('today-count');
+    if (!list) return;
+    const flagged = ordered(rows.filter(row => row.alerts?.length));
+    count.hidden = !flagged.length;
+    count.textContent = `${flagged.length} 則警訊`;
+    if (!flagged.length) {
+      list.innerHTML = `<p class="today-empty muted">${rows.length ? '觀察名單目前沒有財報警訊。' : '觀察名單尚無股票。'}</p>`;
+      return;
+    }
+    list.innerHTML = flagged.map(row => {
+      const alerts = row.alerts;
+      return `<a class="today-item" href="stock.html?id=${encodeURIComponent(row.stock_id)}#stock-risk">
+        <span class="today-item-head"><span class="dot mine" aria-hidden="true"></span><b class="num">${escapeHtml(row.stock_id)}</b> ${escapeHtml(row.name)}<span class="today-tier">${escapeHtml(tierLabels[row.tier] || '')}</span></span>
+        <span class="today-item-text">${escapeHtml(alerts[0].message)}${alerts.length > 1 ? `・另 ${alerts.length - 1} 項` : ''}</span></a>`;
+    }).join('');
   }
 
   function filterChanged() { page = 1; render(); }
@@ -96,6 +142,7 @@
       tier.value = tiers.some(([key]) => key === selectedTier) ? selectedTier : 'all';
       industry.value = industries.includes(selectedIndustry) ? selectedIndustry : 'all';
       render();
+      renderToday();
     },
   };
 })();

@@ -4,24 +4,51 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>觀察名單 — 台股分析</title>
+<script>try{var t=localStorage.getItem("stocks.ui.theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="css/app.css">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
 <main class="watchlist-main">
-  <header class="desk-page-head">
-    <div><h1>觀察名單</h1><p class="muted">依決策狀態整理研究標的；盤中報價僅作當下參考。</p></div>
-    <div class="head-actions"><button id="btn-rt" class="ghost" type="button">更新盤中報價</button><span class="muted" id="rt-info" aria-live="polite"></span></div>
+  <header class="page-head">
+    <div><h1>觀察名單</h1><p>依決策狀態整理研究標的；盤中報價僅作當下參考。</p></div>
+    <div class="head-actions watch-actions">
+      <div class="seg" id="tier-seg" role="group" aria-label="依決策階段篩選" hidden></div>
+      <button id="btn-rt" class="ghost" type="button">↻ 更新盤中報價</button>
+      <button id="btn-add-watch" type="button">＋ 加入股票</button>
+    </div>
   </header>
+  <p class="muted rt-info-line" id="rt-info" aria-live="polite"></p>
 
-  <div id="watch-summary" class="watch-summary" aria-label="觀察名單摘要"></div>
+  <div id="watch-summary" class="watch-summary sr-only" aria-label="觀察名單摘要"></div>
   <p id="watch-status" role="status" aria-live="polite"></p><div id="tiers"></div>
+  <p class="muted watch-footnote" id="watch-footnote" hidden></p>
 </main>
 
 <script src="js/common.js"></script>
 <script>
 const TIERS = [["holding", "持有中"], ["waiting", "等買點"], ["research", "研究中"]];
-let allRows = [];
+let allRows = [], tierFilter = "all";
+
+/* 階段分段控制：只切換分組的顯示，名單資料與排序不變。 */
+function renderTierSeg() {
+  const seg = document.getElementById("tier-seg");
+  seg.hidden = !allRows.length;
+  seg.innerHTML = [["all", "全部", allRows.length], ...TIERS.map(([t, l]) => [t, l, allRows.filter(r => r.tier === t).length])]
+    .map(([t, l, n]) => `<button type="button" data-tier="${t}" aria-pressed="${t === tierFilter}">${l} <span class="num">${n}</span></button>`).join("");
+  document.querySelectorAll("#tiers .watch-group").forEach(g => { g.hidden = tierFilter !== "all" && g.dataset.tier !== tierFilter; });
+}
+document.getElementById("tier-seg").addEventListener("click", e => {
+  const button = e.target.closest("button[data-tier]");
+  if (!button) return;
+  tierFilter = button.dataset.tier;
+  renderTierSeg();
+  document.querySelector(`#tier-seg [data-tier="${tierFilter}"]`)?.focus();
+});
+document.getElementById("btn-add-watch").addEventListener("click", () => openPalette());
 
 async function load(focusSid = null) {
   try { allRows = await api("/api/watchlist"); }
@@ -36,24 +63,14 @@ async function load(focusSid = null) {
   summary.hidden = false;
   summary.innerHTML = TIERS.map(([tier, label]) => `<div><span>${label}</span><strong>${allRows.filter(r => r.tier === tier).length}</strong></div>`).join("");
   if (!allRows.length) {
-    wrap.innerHTML = '<section class="card empty-state"><h2>觀察名單尚未收錄標的</h2><p>先從全市場篩選器建立研究候選，再依決策狀態移動。</p><a class="btn" href="screener.html">前往全市場篩選器</a></section>';
+    wrap.innerHTML = '<section class="card empty-state"><h2>觀察名單尚未收錄標的</h2><p>先從全市場篩選器建立研究候選，或按「＋ 加入股票」搜尋個股後在個股頁加入。</p><a class="btn" href="screener.html">前往全市場篩選器</a></section>';
+    renderTierSeg();
     return;
   }
-  for (const [tier, label] of TIERS) {
-    const rows = allRows.filter(r => r.tier === tier);
-    const card = document.createElement("div");
-    card.className = "card watch-tier";
-    card.innerHTML = `
-      <div class="watch-tier-head"><h2>${label}</h2><span class="muted">${rows.length} 檔</span></div>
-      ${rows.length ? `<div class="scroll-x" tabindex="0" role="region" aria-label="${label}觀察名單，可左右捲動"><table class="data">
-        <thead><tr>
-          <th class="l">股票</th><th class="l">產業</th><th>收盤</th><th>漲跌</th>
-          <th class="rt-col">盤中價</th><th>PE</th><th>殖利率</th><th class="l">警訊</th>
-          <th class="l">備註</th><th></th>
-        </tr></thead>
-        <tbody>${rows.map(r => `
-          <tr data-sid="${r.stock_id}">
-            <td class="l"><a href="stock.html?id=${r.stock_id}&from=watchlist">${r.stock_id} ${r.name}</a></td>
+  /* 一張表、以分組列（持有中／等買點／研究中）區隔；階段分段控制只隱藏其他分組，不重新讀資料。 */
+  const row = r => `
+          <tr data-sid="${r.stock_id}" data-tier="${r.tier}">
+            <td class="l"><a href="stock.html?id=${r.stock_id}&from=watchlist"><b class="num">${r.stock_id}</b> ${r.name}</a></td>
             <td class="l muted">${r.industry || "—"}</td>
             <td>${fmt.num(r.close)}<small class="row-note neutral">${escapeHtml(r.qdate || "無收盤日期")}</small></td>
             <td class="${fmt.cls(r.change)}">${fmt.sign(r.change)}</td>
@@ -61,20 +78,39 @@ async function load(focusSid = null) {
             <td>${fmt.num(r.pe, 1)}</td>
             <td>${fmt.pct(r.dividend_yield)}</td>
             <td class="l watch-alert-cell">${r.alerts.length
-              ? `<details class="watch-alerts"><summary>${r.alerts.length} 項警訊<span class="sr-only">：${escapeHtml(r.stock_id)} ${escapeHtml(r.name)}</span></summary><ul>${r.alerts.map(a => `<li>${escapeHtml(a.message)}</li>`).join("")}</ul></details>`
+              ? `<details class="watch-alerts"><summary title="${escapeHtml(r.alerts.map(a => a.message).join("；"))}"><span class="dot mine" aria-hidden="true"></span>${r.alerts.length} 項<span class="sr-only">警訊：${escapeHtml(r.stock_id)} ${escapeHtml(r.name)}</span></summary><ul>${r.alerts.map(a => `<li>${escapeHtml(a.message)}</li>`).join("")}</ul></details>`
               : '<span class="muted">—</span>'}</td>
             <td class="l note-cell">
-              <span class="muted">${escapeHtml(r.note || "")}</span></td>
-            <td>
-              <select class="small tier-sel" style="width:96px" aria-label="${r.stock_id} ${r.name} 觀察分級">
+              <span class="muted">${escapeHtml(r.note || "") || "—"}</span></td>
+            <td class="l">
+              <select class="small tier-sel stage-select" data-tier="${r.tier}" aria-label="${r.stock_id} ${r.name} 觀察分級">
                 ${TIERS.map(([t, l]) => `<option value="${t}" ${t === r.tier ? "selected" : ""}>${l}</option>`).join("")}
               </select>
-              <button class="ghost small btn-del">移除</button>
             </td>
-          </tr>`).join("")}
-        </tbody></table></div>` : `<div class="watch-tier-empty"><p>此階段目前沒有標的。</p><a href="screener.html">尋找研究候選 →</a></div>`}`;
-    wrap.appendChild(card);
-  }
+            <td><button class="quiet small btn-del">移除</button></td>
+          </tr>`;
+  const card = document.createElement("div");
+  card.className = "card flush watch-tier";
+  card.innerHTML = `<div class="scroll-x" tabindex="0" role="region" aria-label="觀察名單，可左右捲動"><table class="data watch-table">
+      <thead><tr>
+        <th class="l">股票</th><th class="l">產業</th><th>收盤</th><th>漲跌</th>
+        <th class="rt-col">盤中價</th><th>PE</th><th>殖利率</th><th class="l">警訊</th>
+        <th class="l">備註</th><th class="l">決策階段</th><th><span class="sr-only">動作</span></th>
+      </tr></thead>
+      ${TIERS.map(([tier, label]) => {
+        const rows = allRows.filter(r => r.tier === tier);
+        return `<tbody class="watch-group" data-tier="${tier}">
+          <tr class="group-row"><th scope="rowgroup" colspan="11" class="l">${label}<span class="muted num"> ${rows.length} 檔</span></th></tr>
+          ${rows.length ? rows.map(row).join("") : `<tr class="watch-tier-empty"><td colspan="11" class="l">此階段目前沒有標的。<a href="screener.html">尋找研究候選 →</a></td></tr>`}
+        </tbody>`;
+      }).join("")}
+    </table></div>`;
+  wrap.appendChild(card);
+  renderTierSeg();
+  const dates = [...new Set(allRows.map(r => r.qdate).filter(Boolean))];
+  const foot = document.getElementById("watch-footnote");
+  foot.hidden = false;
+  foot.textContent = `收盤${dates.length === 1 ? `均為 ${dates[0]}` : "日期見各列"}・盤中價按「更新盤中報價」後才會帶入・橘點表示有財報警訊，點開可看內容。`;
 
   if (focusSid) wrap.querySelector(`tr[data-sid="${CSS.escape(focusSid)}"] .tier-sel`)?.focus();
   wrap.querySelectorAll(".tier-sel").forEach(sel => sel.addEventListener("change", async e => {

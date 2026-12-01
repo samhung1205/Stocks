@@ -134,14 +134,16 @@
 
   function templateCard(t) {
     const requirements = Object.keys(t.required_data || {}).filter(k => k !== "publication_modes");
-    return `<article class="card template-card">
-      <h2>${esc(label(t.key))}</h2>
-      <p>${esc(HYPOTHESES[t.key] || t.hypothesis)}</p>
-      <div class="template-meta"><span>需要資料</span>${requirements.map(k => esc(label(k))).join(" · ") || "價格"}</div>
-      <details class="more"><summary>適用限制</summary>
-        <ul>${t.known_failure_regimes.map(x => `<li>${esc(regime(x))}</li>`).join("")}</ul>
-      </details>
-      <a class="btn" href="strategy.html?new=${encodeURIComponent(t.key)}">使用此模板</a>
+    return `<article class="template-card">
+      <div class="template-card-body">
+        <h3>${esc(label(t.key))}</h3>
+        <p>${esc(HYPOTHESES[t.key] || t.hypothesis)}</p>
+        <div class="template-meta"><span>需要資料：${requirements.map(k => esc(label(k))).join("・") || "價格"}</span>
+          <details class="more"><summary>適用限制</summary>
+            <ul>${t.known_failure_regimes.map(x => `<li>${esc(regime(x))}</li>`).join("")}</ul>
+          </details></div>
+      </div>
+      <a class="btn ghost small" href="strategy.html?new=${encodeURIComponent(t.key)}" aria-label="使用「${esc(label(t.key))}」模板">使用</a>
     </article>`;
   }
 
@@ -162,28 +164,27 @@
       setRoot(`<header class="lab-page-head">
           <div><h1>策略實驗室</h1>
             <p class="muted">從可解釋模板建立策略、保留版本，並用實際資料檢查歷史表現。</p></div>
-          <div class="head-actions"><a class="btn ghost" href="strategy.html?walkforward=home">樣本外驗證</a>
-            <a class="btn ghost" href="strategy.html?optimization=home">參數穩健性</a>
-            <a class="btn" href="#templates">建立新策略</a></div>
+          <div class="head-actions"><a class="btn" href="#templates">＋ 建立新策略</a></div>
         </header>
-        <section class="card lab-section" aria-labelledby="my-strategies-title">
-          <div class="section-head"><div><h2 id="my-strategies-title">我的策略</h2>
-            <p class="muted">已儲存的策略與最新一次回測。</p></div></div>
+        <section class="card flush lab-section" aria-labelledby="my-strategies-title">
+          <div class="card-head"><h2 id="my-strategies-title">我的策略</h2>
+            <p class="muted">已儲存的策略與最新一次回測・不排名</p></div>
           ${rows.length ? strategyTable(rows) : `<div class="empty-state">
             <h3>還沒有儲存的策略</h3><p>從下方五個研究模板選一個開始。預設參數是研究起點，不代表最佳組合。</p>
             <a class="btn" href="#templates">選擇模板</a></div>`}
         </section>
-        <section class="card lab-section" aria-labelledby="recent-title">
-          <div class="section-head"><div><h2 id="recent-title">最近回測摘要</h2>
-            <p class="muted">只顯示最近執行紀錄，不進行策略排名。</p></div></div>
+        <div class="lab-columns">
+        <section class="card flush lab-section" aria-labelledby="recent-title">
+          <div class="card-head"><h2 id="recent-title">最近回測</h2>
+            <p class="muted">只顯示最近執行紀錄，不進行策略排名</p></div>
           ${recent.length ? recentTable(recent) : `<div class="empty-inline">尚無回測紀錄。建立策略後即可從「確認並執行」步驟執行。</div>`}
         </section>
-        <section class="lab-section" id="templates" aria-labelledby="templates-title">
-          <div class="section-head"><div>
-            <h2 id="templates-title">研究模板</h2>
-            <p class="muted">每個模板都可修改。不選出贏家，也不預設哪個策略較好。</p></div></div>
-          <div class="template-grid">${state.templates.map(templateCard).join("")}</div>
-        </section>`);
+        <section class="card lab-section" id="templates" aria-labelledby="templates-title">
+          <div class="card-head"><h2 id="templates-title">研究模板</h2>
+            <p class="muted">每個模板都可修改・不選出贏家，也不預設哪個策略較好</p></div>
+          <div class="template-list">${state.templates.map(templateCard).join("")}</div>
+        </section>
+        </div>`);
     } catch (error) { errorState("策略實驗室無法載入", error); }
   }
 
@@ -197,7 +198,7 @@
         return `<tr><td class="l"><a href="${resultUrl}">${esc(s.name)}</a></td>
           <td class="l">${esc(label(s.template_key))}</td><td>v${s.latest_version?.version_no || 1}</td>
           <td>${run ? `<span class="status-text status-${esc(run.status)}">${esc(statusLabel(run.status))}</span><br><small>${dateTime(run.finished_at || run.created_at)}</small>` : "—"}</td>
-          <td class="${signClass(m.cagr)}">${metric(m.cagr, "pct")}</td><td>${metric(m.sharpe)}</td>
+          <td class="signed ${signClass(m.cagr)}">${metric(m.cagr, "pct")}</td><td>${metric(m.sharpe)}</td>
           <td class="${signClass(m.max_drawdown)}">${metric(m.max_drawdown, "pct")}</td>
           <td class="l"><a href="strategy.html?id=${s.id}&edit=1">設定</a></td></tr>`;
       }).join("")}</tbody></table></div>`;
@@ -211,7 +212,7 @@
         return `<tr><td class="l"><a href="strategy.html?id=${run.strategy.id}&run=${run.id}">${esc(run.strategy.name)}</a></td>
           <td>${esc(request.start || "—")} — ${esc(request.end || "—")}</td><td class="l">${esc(modeLabel(run.publication_mode))}</td>
           <td class="l"><span class="status-text status-${esc(run.status)}">${esc(statusLabel(run.status))}</span></td>
-          <td class="${signClass(m.net_return)}">${metric(m.net_return, "pct")}</td><td>${dateTime(run.finished_at || run.created_at)}</td></tr>`;
+          <td class="signed ${signClass(m.net_return)}">${metric(m.net_return, "pct")}</td><td>${dateTime(run.finished_at || run.created_at)}</td></tr>`;
       }).join("")}</tbody></table></div>`;
   }
 
@@ -585,7 +586,7 @@
     const m = result.metrics || {}, request = result.request || {}, coverage = result.coverage || {};
     const coveragePct = coverage.stocks_requested ? coverage.stocks_with_quotes / coverage.stocks_requested * 100 : 0;
     const warningCount = (result.warnings || []).length + (coverage.notes || []).length + 1;
-    setRoot(`<header class="result-header card research-header"><div><a class="back-link" href="strategy.html">← 策略實驗室</a>
+    setRoot(`<header class="result-header research-header"><div><a class="back-link" href="strategy.html">← 策略實驗室</a>
         <h1>${esc(strategy.name)}</h1>
         <p>${esc(label(strategy.template_key))} · 版本 ${esc(request.strategy_version_no || "—")}</p></div>
       <dl class="result-meta"><div><dt>研究期間</dt><dd>${esc(request.start)} — ${esc(request.end)}</dd></div>
@@ -596,18 +597,17 @@
         <a class="btn ghost" href="strategy.html?optimization=new&id=${strategy.id}&source_run=${result.id}">參數穩健性</a>
         <a class="btn ghost" href="strategy.html?id=${strategy.id}&edit=1">設定</a></div>
       <details class="research-provenance"><summary>來源與下一步</summary><p>回測 #${esc(result.id)} · 歷史樣本內證據。確認資料品質後，再進行穩健性研究與樣本外驗證。</p></details></header>
-      <div class="research-disclosure" role="note"><strong>歷史回測 ≠ 未來預測</strong><span>先閱讀資料覆蓋、公告模式與警示，再解讀績效。這些數值尚不是獨立 OOS 證據。</span></div>
+      <div class="research-disclosure notice" role="note"><strong>歷史回測 ≠ 未來預測</strong><span class="notice-body">先閱讀資料覆蓋、公告模式與警示，再解讀績效。這些數值尚不是獨立 OOS 證據。</span><a class="notice-link" href="#tab-warnings" data-open-tab="warnings">資料與警示 →</a></div>
       <section class="kpi-grid" aria-label="主要績效指標">
-        ${kpi("CAGR", m.cagr, "pct")} ${kpi("Sharpe", m.sharpe)} ${kpi("最大回撤", m.max_drawdown, "pct")}
-        ${kpi("Sortino", m.sortino)} ${kpi("淨報酬", m.net_return, "pct")} ${kpi("週轉率", m.turnover, "pct")}
+        ${kpi("CAGR", m.cagr, "pct", true)} ${kpi("Sharpe", m.sharpe)} ${kpi("最大回撤", m.max_drawdown, "pct")}
+        ${kpi("Sortino", m.sortino)} ${kpi("淨報酬", m.net_return, "pct", true)} ${kpi("週轉率", m.turnover, "pct")}
       </section>
-      <section class="card chart-card"><div class="section-head"><div><h2>淨值曲線</h2>
+      <section class="card chart-card"><div class="card-head"><div><h2>淨值曲線</h2>
         <p class="muted">策略淨報酬／毛報酬與比較基準 · 起始值標準化為 100</p></div>
-        <div class="segmented" role="group" aria-label="淨值尺度"><button class="active" data-scale="linear" aria-pressed="true">線性</button>
-          <button data-scale="log" aria-pressed="false">對數</button></div></div><div id="equity-chart" class="chart tall" role="img" aria-label="策略與基準淨值曲線"></div></section>
-      <section class="card chart-card"><div class="section-head"><div><h2>回撤</h2>
-        <p class="muted">策略與比較基準，相對各自歷史高點</p></div></div>
-        <div id="drawdown-chart" class="chart" role="img" aria-label="策略與基準回撤曲線"></div></section>
+        <div class="segmented seg" role="group" aria-label="淨值尺度"><button type="button" class="active" data-scale="linear" aria-pressed="true">線性</button><button type="button" data-scale="log" aria-pressed="false">對數</button></div></div>
+        <div id="equity-chart" class="chart tall" role="img" aria-label="策略與基準淨值曲線"></div>
+        <h3 class="chart-subhead">回撤 <span class="muted">策略與比較基準，相對各自歷史高點</span></h3>
+        <div id="drawdown-chart" class="chart short" role="img" aria-label="策略與基準回撤曲線"></div></section>
       <section class="card result-detail"><div class="tabs" role="tablist" aria-label="策略結果內容">
         ${[["performance", "績效"], ["parameters", "參數"], ["trades", "交易"], ["warnings", `資料與警示 (${warningCount})`]]
           .map(([id, text], i) => `<button role="tab" id="tab-${id}" aria-controls="panel-${id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-tab="${id}" class="${i === 0 ? "active" : ""}">${text}</button>`).join("")}</div>
@@ -616,6 +616,12 @@
         <div id="panel-trades" class="tab-panel" role="tabpanel" aria-labelledby="tab-trades" hidden><div id="trades-content" class="empty-inline">載入交易明細中…</div></div>
         <div id="panel-warnings" class="tab-panel" role="tabpanel" aria-labelledby="tab-warnings" hidden>${warningsPanel(result, coveragePct)}</div>
       </section>`);
+    window.setCrumbDetail?.(strategy.name);
+    document.querySelector("[data-open-tab]")?.addEventListener("click", event => {
+      event.preventDefault();
+      document.getElementById(`tab-${event.currentTarget.dataset.openTab}`)?.click();
+      document.querySelector(".result-detail")?.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
     StrategyCharts.equity("equity-chart", equity, "linear");
     StrategyCharts.drawdown("drawdown-chart", equity);
     document.querySelectorAll("[data-scale]").forEach(button => button.addEventListener("click", () => {
@@ -625,8 +631,9 @@
     bindTabs(result.id);
   }
 
-  function kpi(name, value, kind = "num") {
-    return `<div class="card kpi"><div class="k">${esc(name)}</div><div class="v ${signClass(value)}">${metric(value, kind)}</div></div>`;
+  /* 只有報酬類（CAGR、淨報酬）依正負上紅綠；回撤、Sharpe 等不以紅綠表示好壞。 */
+  function kpi(name, value, kind = "num", signed = false) {
+    return `<div class="kpi"><div class="k">${esc(name)}</div><div class="v ${signed ? `signed ${signClass(value)}` : ""}">${metric(value, kind)}</div></div>`;
   }
 
   function performancePanel(m, result) {
