@@ -110,6 +110,15 @@
 - 正式 HTTPS：health 200；未登入 watchlist API 401、個股頁 303；原帳密登入 200／admin；策略及組合 `deletion-preview` 200，回傳 `research-retention/1`；登出 200，再讀 me 為 401。9 個 HTML/CSS/JS 的 HTTP 指紋及 7 個 app 檔案指紋與來源一致。
 - 部署後 schema v7、quick_check=ok，24 個私人 root/descendant 表的筆數摘要與部署前一致，壓縮備份仍存在。未呼叫正式 permanent-delete、未建立真實邀請或修改帳號／角色。本次未獨立重查行情資料完整性，不以部署成功推定 freshness。
 
+## 2026-12-01 日誌帳戶風控、紀律檢查與儀表板區間（schema v8）
+
+- 來源：`ui-v3-polish` commit `d8090cc`，已推送 GitHub。新增 migration v8（`trade_plans.account_capital`／`risk_pct`，可為 NULL、不回填）、`/api/journal/risk`、`/api/journal/discipline`、儀表板 `?sessions=` 與缺漏交易日揭露。隔離 DB 完整套件 519 項通過（`STOCKS_AUTH_MODE=basic`）。
+- 部署前 operator 唯讀核對：schema v7、quick_check=ok；Backtest、Optimization、Walk Forward、Portfolio、歷史回補均無 queued/running；volume 可用約 0.91 GB。SSH 使用既有工作區金鑰 `stocks-deploy`，未新增金鑰。
+- 以 SQLite backup API 建立 `/data/backups/pre-journal-risk-v8-20261201.db`（666,165,248 bytes），integrity_check=ok；壓縮後解壓串流 SHA-256 與原始快照相同（`9b93828641dc26931b36a816983c2c30c79179c6515e8e3ec1707227b1cb6544`），保留 `.db.gz`（171,101,930 bytes）並刪除本次新建的未壓縮副本。本機忽略版控的 `data/backups/pre-journal-risk-v8-20261201-cloud.db.gz` 通過 `gzip -t`，解壓雜湊相同。
+- `railway up --service stocks --environment production` 部署 **`812fa7f0-560a-4648-bcf4-d83ac002bdb6`** 為 **SUCCESS**（2026-12-01 21:16 台北時間）；application startup complete、scheduler started，catch-up 回報 `already_fresh`（目標 2026-12-01），不等於獨立核實所有資料完整。
+- 部署後：schema v8、quick_check=ok、`trade_plans` 含兩個新欄位；12 個私人表筆數與部署前相同；HTTPS health 200、登入頁 200、未登入 `/api/journal/risk` 401、日誌頁 303。容器內 8 個改動檔案（前端 4、後端 4）SHA-256 與 commit 一致。本次未進行登入後的瀏覽器驗收。
+- 雲端 `market_summary` 部署時為 170 筆（2026-02-03～2026-12-01），1Y／YTD 區間仍不完整；需由管理員在資料維護執行「回填歷史」400 天。本機 DB 已另行回填。
+
 ## 下一步
 
 1. 之後依線上 `/api/admin/data-freshness`（需登入）、各資料集日期及獨立研究基準核對新交易日；不要把此次 fresh 當作所有歷史期間、所有股票都已完整的保證。9/29、9/30 已有有效收盤資料，但本次沒有重做那段所有資料集的完整性認證。
