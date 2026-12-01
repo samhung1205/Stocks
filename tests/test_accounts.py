@@ -39,8 +39,9 @@ class AccountsTests(unittest.TestCase):
         self.stack.enter_context(patch.object(config, 'AUTH_COOKIE_SECURE', False))
         for module in (accounts, routes, lab, opt, wf, pl, journal, scoring, stock_view, market_daily, data_freshness, finance):
             self.stack.enter_context(patch.object(module, 'engine', self.engine))
-        from app.services import research_queue
+        from app.services import research_queue, research_cleanup
         self.stack.enter_context(patch.object(research_queue, 'engine', self.engine))
+        self.stack.enter_context(patch.object(research_cleanup, 'engine', self.engine))
         with identity.system_scope():
             migrate(self.engine)
             accounts.bootstrap('owner', PASSWORD)
@@ -81,6 +82,23 @@ class AccountsTests(unittest.TestCase):
         self.assertEqual(self.client.get('/api/finance/profiles').status_code, 401)
         self.assertEqual(self.client.get('/finance.html', follow_redirects=False).status_code, 303)
         self.assertEqual(self.client.get('/api/auth/me', headers={'Authorization': 'Basic b3duZXI6eA=='}).status_code, 401)
+
+    def test_permanent_cleanup_requires_csrf_and_keeps_owner_isolation(self):
+        strategy = self.create_strategy(self.friend)
+        with identity.actor_scope(self.friend):
+            lab.archive_strategy(strategy['id'])
+        path = f"/api/strategy-lab/strategies/{strategy['id']}"
+        member = self.login()
+        preview = member.get(path + '/deletion-preview').json()
+        payload = {'confirm_name': preview['name'], 'preview_token': preview['preview_token']}
+        admin = self.login('owner')
+        self.assertEqual(admin.get(path + '/deletion-preview').status_code, 404)
+        self.assertEqual(admin.post(path + '/permanent-delete', json=payload).status_code, 404)
+        csrf = member.headers.pop('X-CSRF-Token')
+        self.assertEqual(member.post(path + '/permanent-delete', json=payload).status_code, 403)
+        member.headers['X-CSRF-Token'] = csrf
+        self.assertEqual(member.post(path + '/permanent-delete', json=payload).status_code, 200)
+        self.assertEqual(member.get(path).status_code, 404)
 
     def test_member_cannot_operate_admin_endpoints_or_force_data_fetch(self):
         c = self.login()

@@ -362,6 +362,8 @@ def create_job(payload: Mapping) -> dict:
                       "strategy_version_id": prov["strategy_version_id"],
                       "parent_job_id": prov["parent_job_id"]})
     with engine.begin() as conn:
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
+        lab._require_existing_version(conn, prov["strategy_id"], prov["strategy_version_id"])
         hit = query_one(conn, """SELECT id,status FROM optimization_jobs WHERE job_hash=:h
             AND status IN ('queued','running') ORDER BY created_at DESC LIMIT 1""", h=job_hash)
         if hit:

@@ -27,17 +27,27 @@
           <button id="btn-live" class="quiet small" type="button">查看即時價</button>
         </span>
       </div>
-      <p class="stock-subline"><span class="muted" id="qdate">（收盤價，每交易日收盤後更新一次）</span> <span id="live-quote" class="muted"></span></p>
     </div>
+    <p class="stock-subline"><span class="muted" id="qdate">（收盤價，每交易日收盤後更新一次）</span> <span id="live-quote" class="muted"></span></p>
     <div class="stock-actions">
-      <label for="watch-tier">決策階段</label><select id="watch-tier" class="stage-select" disabled>
+      <span id="watch-stage-label">決策階段</span><select id="watch-tier" hidden disabled aria-label="決策階段">
         <option value="">－ 加入觀察名單 －</option>
         <option value="research">研究中</option>
         <option value="waiting">等買點</option>
         <option value="holding">持有中</option>
         <option value="__remove__">移出名單</option>
       </select>
-      <button id="btn-refresh" disabled class="ghost icon" type="button" data-admin hidden title="重新抓取此股的深度資料（管理員）" aria-label="重新抓取資料">↻</button>
+      <button id="watch-stage-trigger" class="ghost stock-stage-trigger" type="button" popovertarget="watch-stage-menu" aria-haspopup="menu" aria-expanded="false" aria-labelledby="watch-stage-label watch-stage-value" disabled>
+        <span id="watch-stage-value">加入觀察名單</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div id="watch-stage-menu" class="stock-stage-menu" popover="auto" role="menu" aria-labelledby="watch-stage-label">
+        <button type="button" role="menuitemradio" aria-checked="false" data-stage="research"><span>研究中<small>整理證據與投資假設</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-stage="waiting"><span>等買點<small>持續追蹤進場條件</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-stage="holding"><span>持有中<small>檢視持有理由與風險</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>
+        <div class="stock-stage-divider" role="separator"></div>
+        <button type="button" role="menuitem" data-stage="__remove__" disabled>移出觀察名單</button>
+      </div>
+      <button id="btn-refresh" disabled class="ghost icon stock-refresh" type="button" data-admin hidden title="重新抓取此股的深度資料（管理員）" aria-label="重新抓取資料"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 7a7 7 0 0 1 11.6-1L20 9M4 15l2.3 3A7 7 0 0 0 17.9 17"/></svg></button>
     </div>
   </header>
 

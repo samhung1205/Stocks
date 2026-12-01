@@ -101,6 +101,15 @@
 - 同日 13:21（台北時間）再部署 `f4861e85-3589-4629-bda0-d32329f46831`（SUCCESS），程式為分支 `ui-v3-polish` commit `ec5144b`，部署時尚未合併到 `main`：登入卡片放大、側欄字級加大且資料狀態維持一行、內容區放寬到 1600px，同樣只改 `web/` 樣式。部署後 `/api/health` 200、登入頁 200、未登入私人 HTML 303，正式 `app.css`／`account.css` 為新版；啟動紀錄正常，catch-up `already_fresh`。部署前同樣未能核對正式 DB 的 queued/running 研究工作。
 - 部署清單另有一筆 2026-11-03 18:12（台北時間）的部署 `2ce0193c-8b04-4cd5-8d88-d79d9c7e1d47`，本文件先前未記錄，內容未核對。
 
+## 2026-12-01 個股控制與受保護研究清理
+
+- 來源：`ui-v3-polish` commit `1ee913e`，已推送 GitHub。個股評分摘要保持單行，日期與右側操作同列；決策控制與重整在桌面為 34px，選單寬度依文字自適應，coarse-pointer 裝置保留 44px；帳號輸入欄位內距加大。策略／組合新增已封存項目的顯式永久刪除，受 owner、活動工作、研究與 Planner 引用、名稱／預覽確認保護。計算／OOS/freeze 契約及 schema v7 不變。
+- 本批完整隔離 DB 測試 512 項通過；最後尺寸跟進的 23 項瀏覽器檢查通過（前兩輪流程／版面另有 33／34 項記錄）。compileall、JS 語法與 diff 檢查通過，詳見 [交付紀錄](history/stock-controls-research-retention-2026-12-01.md)。
+- 部署前兩次 operator 唯讀核對：Backtest、Optimization、Walk Forward、Portfolio、歷史回補均無 queued/running。以 SQLite backup API 建立一致備份，integrity_check 通過；壓縮與解壓串流雜湊相符，保留 `/data/backups/pre-research-retention-20261201.db.gz`（224,752,847 bytes，原始 665,591,808 bytes）。只清除本次新建且已驗證的未壓縮暫存副本，未清除舊備份或使用者資料；SHA-256 見交付紀錄。
+- 沿用既有 `stocks`／`production`、單 replica/worker、`/data` 與環境設定，未執行 IaC config apply。部署 **`5cb81e90-766e-48ca-9a95-1b54082be7b5`** 為 **SUCCESS**（建立時間 2026-12-01 15:02 台北時間），application startup complete、scheduler started。
+- 正式 HTTPS：health 200；未登入 watchlist API 401、個股頁 303；原帳密登入 200／admin；策略及組合 `deletion-preview` 200，回傳 `research-retention/1`；登出 200，再讀 me 為 401。9 個 HTML/CSS/JS 的 HTTP 指紋及 7 個 app 檔案指紋與來源一致。
+- 部署後 schema v7、quick_check=ok，24 個私人 root/descendant 表的筆數摘要與部署前一致，壓縮備份仍存在。未呼叫正式 permanent-delete、未建立真實邀請或修改帳號／角色。本次未獨立重查行情資料完整性，不以部署成功推定 freshness。
+
 ## 下一步
 
 1. 之後依線上 `/api/admin/data-freshness`（需登入）、各資料集日期及獨立研究基準核對新交易日；不要把此次 fresh 當作所有歷史期間、所有股票都已完整的保證。9/29、9/30 已有有效收盤資料，但本次沒有重做那段所有資料集的完整性認證。
