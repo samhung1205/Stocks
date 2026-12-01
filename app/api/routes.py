@@ -30,8 +30,8 @@ def health():
 
 # ── 市場/儀表板 ─────────────────────────────────────────
 @router.get("/market/dashboard")
-def dashboard():
-    return market_daily.dashboard_data()
+def dashboard(sessions: int = Query(60, ge=1, le=400)):
+    return market_daily.dashboard_data(sessions)
 
 
 @router.get("/stocks/search")
@@ -214,7 +214,7 @@ def plans(status: str | None = None):
 def create_plan(payload: dict):
     if not payload.get("stock_id"):
         raise HTTPException(400, "缺少 stock_id")
-    pid = journal.create_plan(payload)
+    pid = _lab(journal.create_plan, payload)
     plan = journal.get_plan(pid)
     return {"id": pid, "missing": journal.plan_completeness(plan)}
 
@@ -251,6 +251,16 @@ def positions():
 @router.get("/journal/performance")
 def performance():
     return journal.performance()
+
+
+@router.get("/journal/risk")
+def journal_risk(capital: float | None = None):
+    return _lab(journal.risk_overview, capital)
+
+
+@router.get("/journal/discipline")
+def journal_discipline():
+    return journal.discipline()
 
 
 # ── 財務規劃 / ETF 長期投資 ─────────────────────────────

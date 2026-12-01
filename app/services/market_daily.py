@@ -213,11 +213,13 @@ def fetch_month_revenue_bulk(months_back: int = 13) -> dict:
     return {"months_filled": filled}
 
 
-def dashboard_data() -> dict:
-    """儀表板：大盤近況、法人金額、市場寬度。"""
+def dashboard_data(sessions: int = 60) -> dict:
+    """儀表板：大盤近況、法人金額、市場寬度；history 為最近 N 筆大盤摘要。"""
+    if not 1 <= sessions <= 400:
+        raise ValueError("sessions must be between 1 and 400")
     with engine.begin() as conn:
         summary = query_all(
-            conn, "SELECT * FROM market_summary ORDER BY date DESC LIMIT 60")
+            conn, "SELECT * FROM market_summary ORDER BY date DESC LIMIT :n", n=sessions)
         latest = summary[0] if summary else None
         breadth = None
         if latest:
@@ -230,5 +232,17 @@ def dashboard_data() -> dict:
             SELECT (SELECT COUNT(*) FROM stocks) AS stocks,
                    (SELECT COUNT(DISTINCT date) FROM market_summary) AS days,
                    (SELECT COUNT(*) FROM watchlist) AS watchlist""")
+        # 交易日曆中有、但缺大盤收盤的日期（最近一年多），讓圖表揭露缺口而不是默默連線。
+        missing, calendar_from = [], None
+        if latest:
+            start = (dt.date.fromisoformat(latest["date"]) - dt.timedelta(days=400)).isoformat()
+            calendar_from = query_one(conn, "SELECT MIN(date) d FROM trading_calendar WHERE date>=:a",
+                                      a=start)["d"]
+            missing = [r["date"] for r in query_all(conn, """
+                SELECT c.date FROM trading_calendar c
+                LEFT JOIN market_summary m ON m.date = c.date AND m.taiex_close IS NOT NULL
+                WHERE c.date BETWEEN :a AND :b AND m.date IS NULL ORDER BY c.date""",
+                a=start, b=latest["date"])]
     return {"latest": latest, "history": list(reversed(summary)),
-            "breadth": breadth, "counts": counts}
+            "breadth": breadth, "counts": counts,
+            "missing_sessions": missing, "calendar_from": calendar_from}

@@ -146,6 +146,8 @@ trade_plans = Table(
     Column("target_price", Float),
     Column("position_shares", Float),  # 由最大虧損反推
     Column("status", String, default="open"),  # open / closed / cancelled
+    # v8: 儲存當下的交易本金與單筆風險比例快照（使用者輸入；舊計畫為 NULL）
+    Column("account_capital", Float), Column("risk_pct", Float),
 )
 
 trades = Table(

@@ -2149,6 +2149,24 @@ main.stock-main { max-width: none; padding: 0; }
 .journal-plan-meta, .journal-original-answers > div { border-top-color: var(--line); }
 .journal-plan-meta dd { font-family: var(--font-mono); }
 #plans-list > p.muted { padding: 32px 20px; border: 1px dashed var(--line-strong); border-radius: var(--r-lg); text-align: center; font-size: 13px; }
+/* 風險與紀律分頁 */
+.journal-risk-panel h3 { font-size: 15px; margin: 0; }
+.journal-risk-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 4px; }
+.journal-risk-capital { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.journal-risk-capital label { margin: 0; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.journal-risk-capital input { width: 150px; }
+.journal-risk-panel .kpi-strip { margin: 12px 0; }
+.journal-flags { margin: 8px 0 12px; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+.journal-discipline-title { margin-top: 28px !important; padding-top: 20px; border-top: 1px solid var(--line); }
+.journal-check-summary { list-style: none; margin: 4px 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 20px; font-size: 13px; }
+.journal-check-summary li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding: 6px 0; }
+.journal-checks { list-style: none; margin: 0; padding: 4px 4px 14px; font-size: 13px; }
+.journal-checks li { padding: 6px 0; border-top: 1px dashed var(--line); line-height: 1.6; }
+.journal-checks li small { display: block; color: var(--ink-2); font-family: var(--font-mono); font-size: 12px; }
+.journal-checks li strong { display: inline-block; min-width: 4.5em; }
+.journal-checks .check-fail strong { color: var(--warn); }
+.journal-checks .check-pass strong { color: var(--ok, var(--ink)); }
+.journal-checks .check-na, .journal-checks .check-pending { color: var(--ink-2); }
 @media (max-width: 1000px) { .journal-workbench { grid-template-columns: 1fr; } }
 @media (max-width: 640px) {
   .journal-question-body { padding-left: 0; }
