@@ -409,6 +409,7 @@ function setFreshnessChip(state, label, date, remember = true) {
   const text = date ? `${date} 收盤・${label}` : label;
   if (chip.textContent !== text) chip.textContent = text;
   chip.setAttribute("aria-label", `資料狀態：${text}，查看更新明細`);
+  chip.title = text;
 }
 async function loadSidebarFreshness(user) {
   const here = location.pathname.split("/").pop() || "index.html";
