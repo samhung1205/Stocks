@@ -170,6 +170,8 @@ Referencing writers also reserve the writer before committing prepared pins: str
 
 ## 8. Daily refresh, evidence and repair (2026-10-30 source)
 
+Monthly revenue runs separately. `market_daily.fetch_month_revenue_bulk()` still checks existing months and writes to SQLite. `app/datasources/mops.py` downloads the two public Big5 pages with the shared HTTP client and serializes parser launches under a process-local lock. A short-lived Python child runs `_mops_parser.py` for one month over stdin/stdout. It receives only the month and decoded pages, returns rows in market order and exits to release pandas and NumPy. It has no HTTP or database responsibilities. Failed individual markets retain the existing skip behavior. A failed child raises before the month's upsert.
+
 `data_freshness.py` remains orchestration only. It writes attempt metadata but all light-market writes still go through `market_daily.update_daily()` or `market_daily.backfill_history()`, under the same `db-writer-<digest>.lock` as the historical task runner. Neither intraday quotes nor research benchmark writes enter this service.
 
 ```
